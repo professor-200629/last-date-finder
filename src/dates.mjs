@@ -44,9 +44,10 @@ export function datesIn(text, suppliedYear) {
 }
 
 export function relativeDate(text, {personalDate, startTime, startZone}) {
-  const match = text.match(/\b(one month|30 days|2 weeks|48 hours) (?:from|after) (?:your )?(workshop|registration|acceptance|kick-off)\b/i)
+  const match = text.match(/\b(one month|30 days|2 weeks|48 hours) (from|after|of) (?:your )?(workshop|registration|acceptance|kick-off)\b/i)
   if (!match) return null
-  const [,unit,anchor] = match.map(s=>s.toLowerCase())
+  const [,unit,relation,anchor] = match.map(s=>s.toLowerCase())
+  if (relation==='of' && !/\bwithin $/i.test(text.slice(0,match.index))) return null
   if (!personalDate) return {need:anchor+' date'}
   if (!/^\d{4}-\d\d-\d\d$/.test(personalDate) || !valid(...personalDate.split('-')))
     return {error:'Invalid date'}

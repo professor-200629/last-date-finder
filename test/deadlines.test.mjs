@@ -71,6 +71,12 @@ for (const [text,opts,expected] of [
   [explicit+' '+bare, {}, {date:day,proof:[explicit]}],
   [bare+' Submit by 22 Dec 2026.', workshop, {date:null,calendar:null,warnings:['Conflicting deadlines'],proof:[bare,'Submit by 22 Dec 2026.']}],
   ['Deadline: 22 Dec 2026. '+explicit, {}, {date:null,calendar:null,warnings:['Multiple dates','Conflicting deadlines']}],
+  [explicit+' Deadline: 21 Dec 2026 at 6 PM UTC.', {}, {date:null,calendar:null,warnings:['Conflicting deadlines']}],
+  [application+' '+explicit, {}, {date:day,proof:[explicit],calendar:day+'T17:00Z'}],
+  ['Registration deadline: one month from your workshop date.', workshop, {date:null,calendar:null}],
+  ['Submit one month of your workshop recordings.', workshop, {date:null,calendar:null}],
+  ['Workshop submission results due 21 Dec 2026.', {}, {date:null,calendar:null}],
+  ['Judging of entries closes on 21 Dec 2026.', {}, {date:null,calendar:null}],
   ...['Last date:', 'Due date:'].map(label=>[label+' 21 Dec 2026.', {}, {date:day,warnings:['Purpose not stated','no time','no zone']}]),
   ...['Entries close', 'Submission closes on', 'Submission ends on', 'Submit no later than', 'Submit on or before', 'Submit till', 'Submit until']
     .map(prefix=>[prefix+' 21 Dec 2026.', {}, {date:day,exclusive:false,calendar:'day'}]),

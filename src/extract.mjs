@@ -1,9 +1,20 @@
 import {datesIn, relativeDate, clockIn, resolveZone, addDays} from './dates.mjs'
 
-const action = /\b(?:submit|upload|submissions?|project entr(?:y|ies))\b/i
-const task = /^(?:please )?(?:submit|upload|complete|fill|register|send|attach)\b/i
+const action = /\b(?:submit|upload|submissions?|project entr(?:y|ies)|entries close|idea is due)\b/i
+const task = /^(?:please )?(?:submit|upload|complete|fill|register|send|attach|start\b.* and (?:submit|upload))\b/i
 const role = /\b(workshop|registration|register|judging|results|event)\b/i
-const otherAction = /\b(?:registration form|workshop form|registration for|submission results|judging of submissions)\b/i
+const bareLabel = /^(?:deadline|last date|due date)\s*:/i
+const exclusive = /(?<!\bon or )\bbefore\b/i
+
+function classify(text, relative) {
+  if (/\bapplications?\b/i.test(text)) return 'application'
+  // A personal anchor describes the calculation, not the action due.
+  const subject = relative ? text.split(/\b(?:from|after|within)\b/i)[0] : text
+  const other = subject.match(role)
+  if (other) return other[0].toLowerCase()
+  if (action.test(text)) return 'submission'
+  return bareLabel.test(text) ? 'unspecified' : 'other'
+}
 
 function sentences(source) {
   const units = []
@@ -21,12 +32,11 @@ function sentences(source) {
   return units
 }
 
-function candidate(text, dates, options) {
-  const relative = relativeDate(text,options)
+function candidate(text, dates, relative) {
   if (relative) {
     if (dates.length) return {error:'Conflicting deadlines'}
     const clock = relative.date && !relative.time ? clockIn(text) : {}
-    return {...relative,...clock,exclusive:/\bbefore\b/i.test(text)}
+    return {...relative,...clock,exclusive:exclusive.test(text)}
   }
   if (!dates.length) return null
   const window = dates.length===2 && /\b(?:through|inclusive)\b/i.test(text)
@@ -41,7 +51,7 @@ function candidate(text, dates, options) {
   const clock = clockIn(after)
   return {
     date:last.date, opens:window ? dates[0].date : undefined,
-    exclusive:/\bbefore\b/i.test(before), extended:/\bextended to\b/i.test(before),
+    exclusive:exclusive.test(before), extended:/\bextended to\b/i.test(before),
     ...(!window && !clock.time && !clock.error && /\b(?:at|by)\s+\d/i.test(before)
       ? clockIn(before) : clock)
   }
@@ -50,23 +60,30 @@ function candidate(text, dates, options) {
 function collect(source, options) {
   const tasks = [], candidates = [], mentions = []
   const forms = new Set(), links = new Set()
-  for (const proof of sentences(source)) {
+  const units = sentences(source)
+  for (const [index,proof] of units.entries()) {
     const line = proof.replace(/\s+/g,' ')
+    if (/\bsubmissions?:?$/i.test(line) && classify(line)==='submission') {
+      const rows = units.slice(index+1,index+3)
+      if (rows.length===2 && rows.every(row=>datesIn(row,options.year)[0]?.index===0))
+        candidates.push({proof:[proof,...rows],need:'Confirm whether the later date is the last date for submission'})
+    }
     if (task.test(line)) tasks.push(proof)
     for (const m of line.matchAll(/\b(workshop|registration|project|submission|entry) form\b/gi))
       forms.add(/workshop|registration/i.test(m[1]) ? 'registration' : 'submission')
     if (/\bform\b/i.test(line))
       for (const link of line.matchAll(/https?:\/\/\S+/g)) links.add(link[0].replace(/[.,!]$/,''))
-    const clauses = line.split(/;\s*|(?:, | and )(?=(?:submit|upload|submission|register|registration|workshop|judging|results)\b)/i)
+    const clauses = line.split(/;\s*|(?:, | and )(?=(?:submit|upload|submissions?|entries|applications?|register|registration|workshop|judging|results)\b)/i)
     for (const text of clauses) {
       const dates = datesIn(text,options.year)
-      const submission = action.test(text) && !otherAction.test(text)
-      const label = submission ? 'submission' : text.match(role)?.[0].toLowerCase() || 'other'
+      const relative = relativeDate(text,options)
+      const label = classify(text,relative)
       for (const {date,raw} of dates) mentions.push({role:label,date,raw,proof})
-      if (!submission) continue
-      const value = candidate(text,dates,options)
+      const bare = label==='unspecified'
+      if (!bare && label!=='submission') continue
+      const value = candidate(text,dates,relative)
       const subject = text.match(/\b(?:demo|slides|repository|video|report|project)\b/i)?.[0].toLowerCase()
-      if (value) candidates.push({...value,proof,subject})
+      if (value) candidates.push({...value,proof,subject,bare})
     }
   }
   const warnings = []
@@ -92,21 +109,33 @@ function extendsDeadline(previous, extension) {
  * Render all source-derived strings as text only.
  */
 export function findDeadline(source, options = {}) {
-  const {tasks,candidates,mentions,warnings} = collect(source,options)
+  const {tasks,candidates:all,mentions,warnings} = collect(source,options)
   const result = {tasks,mentions,warnings,proof:[],date:null,time:null,zone:null,
     instant:null,calendar:null,exclusive:false,need:null,choices:[]}
-  if (!candidates.length) {
+  if (!all.length) {
+    const application = mentions.find(m=>m.role==='application' && /\bapplications? closes?\b/i.test(m.proof))
+    if (application) return {...result,proof:[application.proof],need:application.proof+' No submission deadline was found.'}
     if (mentions.length && mentions.every(m=>m.role!=='submission')) warnings.push('Event date only')
     return {...result,need:'Find a submission deadline'}
   }
-  const extensions = candidates.filter(c=>c.extended)
+  const explicit = all.filter(c=>!c.bare)
+  const candidates = explicit.length ? explicit : all
+  if (!explicit.length) warnings.push('Purpose not stated')
+  const extensions = candidates.filter(c=>c.extended && !c.bare)
   let selected = candidates
   if (extensions.length===1 && candidates.every(c=>extendsDeadline(c,extensions[0]))) {
     selected = extensions
     result.replaces = candidates.filter(c=>!c.extended).map(c=>c.date)
   }
-  result.proof = [...new Set(selected.map(c=>c.proof))]
   const first = selected[0]
+  // Compare only details stated by both sources. A date alone cannot override a clock.
+  if (explicit.length && explicit.length<all.length && first.date) {
+    const chosen = new Set(selected)
+    const disagrees = c => c.bare && c.date && ['date','time','zone','exclusive']
+      .some(k=>c[k]!=null && first[k]!=null && c[k]!==first[k])
+    selected = all.filter(c=>chosen.has(c) || disagrees(c))
+  }
+  result.proof = [...new Set(selected.flatMap(c=>c.proof))]
   const keys = ['date','time','zone','exclusive','error','need']
   if (selected.some(c=>keys.some(k=>c[k]!==first[k]))) {
     warnings.push('Conflicting deadlines')
