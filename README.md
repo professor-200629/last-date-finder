@@ -4,6 +4,8 @@ A contest page said the project was due “one month from your workshop date.”
 
 Last Date Finder reads pasted email or notice text in your browser. It shows the date and its exact supporting words, asks for missing details, separates forms and tasks, and offers a calendar reminder only when its rules allow one.
 
+![Last Date Finder calculates 21 December 2026 from a 21 November workshop, highlights “one month from your workshop date” and flags two forms and a missing closing time.](docs/screenshot.png)
+
 For example, paste “Submit your project using the project form. Project submission deadline: one month from your workshop date.” and enter 21 November 2026 as the workshop date. The page calculates 21 December 2026 and shows the sentence as evidence; because no time or time zone was stated, the download is an all-day reminder, not a closing instant.
 
 ## Run and check
@@ -30,6 +32,8 @@ This is a small rule-based English date finder, not a general language model. It
 
 ## How it was built
 
-Claude Code helped with the idea and prompts and operated the Codex command line. Codex wrote the code, tests and docs. See [the work log](docs/CODEX_LOG.md), [the plan](docs/PLAN.md) and [the review](docs/REVIEW.md) for decisions and checks.
+Claude Code chose the models and effort, wrote the prompts and ran the Codex command line. Codex wrote the code, tests and docs. Balu asked for the project and decides what is published.
+
+See [the work log](docs/CODEX_LOG.md), [the plan](docs/PLAN.md) and [the review](docs/REVIEW.md) for decisions and checks.
 
 Live page: not published yet

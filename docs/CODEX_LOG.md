@@ -1,6 +1,6 @@
 # Codex work log
 
-Claude Code helped me prepare the idea and these prompts. Claude Code also operates the Codex command line for me. Codex writes the project's code, tests and docs.
+Claude Code chose the models and effort, wrote the prompts and ran the Codex command line. Codex wrote the code, tests and docs. Balu asked for the project and decides what is published.
 
 ## 17 December 2026
 
@@ -88,7 +88,6 @@ Case 31 initially returned no date. The focused wording rule now resolves **20 D
 | --- | --- | --- | --- | --- | --- |
 | Document | `codex exec` with local repository inspection and edits | `gpt-6-luna` | Medium | This is writing from facts already in the repository and does not need a stronger model. | Added README, MIT license and lifecycle table; reconciled the plan's stale case count and file/workflow descriptions. Checked documented commands and watcher behavior against tracked files. |
 
-Claude Code helped with the idea and prompts and operated the Codex command line. Codex wrote the code, tests and docs.
 The sandbox blocked Git from creating `.git/index.lock`, so Codex requested elevated permissions to retry staging and committing the docs.
 Claude Code resumed the session without the model flag. The retry ran on the default model `gpt-6.3-astra` at medium effort, as recorded in that turn’s context. The retry saved both documentation commits.
 
@@ -98,4 +97,16 @@ Claude Code resumed the session without the model flag. The retry ran on the def
 | --- | --- | --- | --- | --- | --- |
 | Ship preparation | `codex exec` with local Node, tests and Git | `gpt-6.2-sol` | Medium | Transform local session records into a self-contained HTML file and verify the output with offline tests. | Generated the Codex Evidence Pack from the supplied snapshot. The pack records main sessions, approval reviews and sub-agent reviews, including the first launch failure and the documentation retry’s model change. |
 
-The pack covers 16 sessions and 76 turns from the supplied snapshot and is 833,504 bytes. All 156 offline tests passed, including two evidence-pack tests. The generated HTML contained no literal `@` or `creator_` matches. The three review agents’ task messages are encrypted in the raw records. The pack marks these messages as unavailable and includes the agents’ final responses.
+The original pack covered 16 sessions and 76 turns. All 156 offline tests passed. The email and account marker checks missed the privacy issue below.
+
+### Review and Ship preparation
+
+Claude Code’s independent read-only check caught a leak before anything was pushed or published. The original pack printed automatic approval prompts in full, including desktop state from the computer-use tool. Claude Code removed the pack from both local commits, replacing `35cbb7f` with `41911f0` and `3e64cae` with `4a174ca`, and purged the old objects.
+
+| Stage | Codex feature | Model | Effort | Why this choice | Result |
+| --- | --- | --- | --- | --- | --- |
+| Review and Ship preparation | `codex exec` with local Node tests and Git | `gpt-6.3-astra` | Medium | A privacy filter mistake could publish private data. | Wrote failing tests first. In `5826ba4`, limited approval reviews to action and decision summaries with usage and timing, omitted tool output, masked outside paths, ignored raw records and required headless checks with fictional text. Rebuilt the pack and corrected the lifecycle record in this run. |
+
+The rebuilt pack includes the previous run and covers 18 sessions and 79 turns. The automatic approval reviewer used by `--approve-for-me`, `codex-auto-review`, ran at Low effort and used 2,355,149 tokens across 66 reviews. All 158 offline tests passed. The pack was 163,000 bytes and all seven requested scans returned zero matches. Claude Code supplied the README screenshot using headless Playwright and fictional text.
+
+A watched site may refuse requests from GitHub runners. The watcher reports that as a failed check.
