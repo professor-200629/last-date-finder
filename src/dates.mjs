@@ -69,7 +69,8 @@ const offsets = new Map([['India','+05:30'],['Israel','+02:00'],['Ireland','+01:
 
 export function clockIn(text) {
   if (/\bmidnight\b/i.test(text)) return {error:'Ambiguous midnight'}
-  const match = text.match(/\b(?:(12 noon)|(\d{1,2})(?:[:.](\d\d))?\s*(am|pm)\b|(\d{1,2}):(\d\d)\b)/i)
+  const clock = /(?<![+-])\b(?:(12 noon)|(\d{1,2})(?:[:.](\d\d))?\s*(am|pm)\b|(\d{1,2}):(\d\d)\b)/i
+  const match = text.match(clock)
   let time = null
   if (match) {
     const [,noon,h,min,period,h24,min24] = match
@@ -79,6 +80,7 @@ export function clockIn(text) {
     if (period && !hours && !minutes) return {error:'Ambiguous midnight'}
     time = pad(hours)+':'+pad(minutes)
     text = text.slice(match.index+match[0].length)
+    if (clock.test(text) || /\bor\s+[A-Z]{2,5}\b/.test(text)) return {error:'Conflicting times or zones'}
   }
   const zone = text.match(/^\s*(?:((?:UTC|GMT)?[+-]\d\d:\d\d)|([A-Z]{2,5})\b)/)?.[0].trim()
   return {time,zone:zone || null}

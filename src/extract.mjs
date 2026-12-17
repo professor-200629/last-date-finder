@@ -3,6 +3,7 @@ import {datesIn, relativeDate, clockIn, resolveZone, addDays} from './dates.mjs'
 const action = /\b(?:submit|upload|submissions?|project entr(?:y|ies))\b/i
 const task = /^(?:please )?(?:submit|upload|complete|fill|register|send|attach)\b/i
 const role = /\b(workshop|registration|register|judging|results|event)\b/i
+const otherAction = /\b(?:registration form|workshop form|registration for|submission results|judging of submissions)\b/i
 
 function sentences(source) {
   const units = []
@@ -24,8 +25,8 @@ function candidate(text, dates, options) {
   const relative = relativeDate(text,options)
   if (relative) {
     if (dates.length) return {error:'Conflicting deadlines'}
-    if (!relative.date || relative.time) return relative
-    return {...relative,...clockIn(text)}
+    const clock = relative.date && !relative.time ? clockIn(text) : {}
+    return {...relative,...clock,exclusive:/\bbefore\b/i.test(text)}
   }
   if (!dates.length) return null
   const window = dates.length===2 && /\b(?:through|inclusive)\b/i.test(text)
@@ -59,7 +60,7 @@ function collect(source, options) {
     const clauses = line.split(/;\s*|(?:, | and )(?=(?:submit|upload|submission|register|registration|workshop|judging|results)\b)/i)
     for (const text of clauses) {
       const dates = datesIn(text,options.year)
-      const submission = action.test(text)
+      const submission = action.test(text) && (!otherAction.test(text) || relativeDate(text,options))
       const label = submission ? 'submission' : text.match(role)?.[0].toLowerCase() || 'other'
       for (const {date,raw} of dates) mentions.push({role:label,date,raw,proof})
       if (!submission) continue
