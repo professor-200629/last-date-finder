@@ -1,0 +1,98 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fbfaf6;
+  --ink: #22241f;
+  --muted: #50544b;
+  --rule: #777c72;
+  --accent: #245b47;
+  --on-accent: #fff;
+  --mark: #deece2;
+  font: 100%/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1a1e1b;
+    --ink: #f1f1e9;
+    --muted: #bdc4b8;
+    --rule: #929c92;
+    --accent: #a5d9bd;
+    --on-accent: #14271e;
+    --mark: #344e40;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+
+main {
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 5vw, 3rem) 4rem;
+}
+
+h1, h2, h3, p, blockquote, fieldset { margin: 0; }
+p + p { margin-block-start: .5rem; }
+h1 { font-size: 1.5rem; letter-spacing: -.03em; }
+h3 { font-size: 1rem; margin-block-end: .5rem; }
+header p { margin-block-start: .25rem; }
+header, article { overflow-wrap: anywhere; }
+header, #source-form { margin-block-end: 1.75rem; }
+label, legend { font-weight: 650; }
+
+textarea, input, select, button { font: inherit; color: inherit; }
+textarea, input:not([type="checkbox"]), select, button {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: .2rem;
+  padding: .55rem .75rem;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+}
+
+textarea {
+  display: block;
+  inline-size: 100%;
+  margin-block: .375rem .75rem;
+  resize: vertical;
+}
+
+button { cursor: pointer; font-weight: 650; }
+button:hover { border-color: var(--accent); text-decoration: underline; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.muted { color: var(--muted); font-size: .9375rem; }
+#privacy { margin-block-start: .625rem; }
+fieldset { min-inline-size: 0; margin-block-start: 1rem; padding: .5rem .75rem .75rem; border: 1px solid var(--rule); }
+
+article { border-block-start: 2px solid var(--accent); padding-block-start: 1.25rem; }
+#answer-title { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.1; letter-spacing: -.035em; margin-block-end: .625rem; }
+#answer-title.deadline { font: 600 clamp(2.2rem, 7vw, 4rem)/1.02 Georgia, serif; color: var(--accent); }
+#answer-detail { font-size: 1.125rem; }
+#countdown { font-weight: 650; }
+article section, #calendar, #clarification, #reset-details { margin-block-start: 1.5rem; }
+#clarification label, #clarification input, #clarification select { display: block; margin-block-end: .375rem; }
+#clarification input, #clarification select { inline-size: min(100%, 17rem); }
+#clarification p { max-inline-size: 40ch; }
+
+blockquote { border-inline-start: 2px solid var(--rule); padding-inline-start: .875rem; white-space: pre-wrap; }
+blockquote + blockquote { margin-block-start: .75rem; }
+mark { color: inherit; background: var(--mark); font-weight: 700; }
+ul { margin-block: 0; padding-inline-start: 1.25rem; }
+li + li { margin-block-start: .375rem; }
+#task-list { list-style: none; padding: 0; }
+#task-list label { display: flex; align-items: baseline; gap: .625rem; font-weight: 400; padding-block: .25rem; }
+#task-list input { flex: none; margin: 0; inline-size: 1rem; block-size: 1rem; accent-color: var(--accent); }
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

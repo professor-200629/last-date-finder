@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Last Date Finder</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Last Date Finder</h1>
+      <p>Find when your project is due in an email or notice.</p>
+    </header>
+
+    <form id="source-form" autocomplete="off">
+      <label for="source">Email or notice</label>
+      <textarea id="source" rows="5" spellcheck="false" autocapitalize="off" aria-describedby="privacy"></textarea>
+      <div class="actions">
+        <button class="primary" type="submit">Find the last date</button>
+        <button id="example-toggle" type="button" aria-expanded="false" aria-controls="examples">Try an example</button>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <p id="privacy" class="muted">Your text stays in this browser.</p>
+      <fieldset id="examples" hidden>
+        <legend>Fictional examples</legend>
+        <div class="actions">
+          <button type="button" data-example="relative">Workshop date and two forms</button>
+          <button type="button" data-example="extended">Extended deadline</button>
+          <button type="button" data-example="ist">11:59 PM IST with no year</button>
+        </div>
+      </fieldset>
+    </form>
+
+    <p id="announcement" class="visually-hidden" role="status" aria-atomic="true"></p>
+    <article id="answer" aria-labelledby="answer-title">
+      <h2 id="answer-title" tabindex="-1">Find your submission deadline</h2>
+      <p id="answer-detail">Paste an email or notice above, or try an example.</p>
+      <p id="countdown" hidden></p>
+      <p id="calculation" hidden></p>
+      <form id="clarification" autocomplete="off" hidden></form>
+      <button id="reset-details" type="button" hidden>Change details</button>
+
+      <section id="evidence" aria-labelledby="evidence-title" hidden>
+        <h3 id="evidence-title">From your text</h3>
+        <div id="quotes"></div>
+      </section>
+
+      <section id="warnings" aria-labelledby="warnings-title" hidden>
+        <h3 id="warnings-title">What to check</h3>
+        <ul id="warning-list"></ul>
+      </section>
+
+      <section id="checklist" aria-labelledby="checklist-title" hidden>
+        <h3 id="checklist-title">What to submit</h3>
+        <p id="no-tasks">No submission steps were listed.</p>
+        <ul id="task-list"></ul>
+      </section>
+
+      <p id="calendar" hidden><button id="download" type="button"></button></p>
+      <p id="calendar-help" class="muted" hidden></p>
+
+      <section id="other-dates" aria-labelledby="other-dates-title" hidden>
+        <h3 id="other-dates-title">Other dates in this text</h3>
+        <ul id="other-list"></ul>
+      </section>
+    </article>
+    <noscript><p>Enable JavaScript to find a deadline in this browser.</p></noscript>
+  </main>
+</body>
+</html>
