@@ -137,3 +137,65 @@ test('byte-exact proof including inert markup, spacing and punctuation', async (
   assert.deepEqual(Buffer.from(r.proof[0]),Buffer.from(line))
   assert.equal(r.date, day)
 })
+
+const heading = 'Submissions close'
+const dateLine = 'Wed, Dec 23, 11:59 PM IST'
+const projectPage = 'Add your repo, demo video and feedback form on the project page before Wednesday, December 23, 11:59 PM IST.'
+
+test('a closing heading and one date line keep both lines and require year and IST', async () => {
+  const source = heading+'\r\n'+dateLine
+  const pending = await find(source)
+  assert.equal(pending.need,'Year')
+  assert.deepEqual(pending.proof,[heading,dateLine])
+  const result = await find(source,year)
+  assert.equal(result.need,'Choose IST offset')
+  assert.equal(result.mentions[0].role,'submission')
+  assert.equal(result.time,'23:59')
+  assert.equal((await find(source,{...year,ist:'India'})).calendar,'2026-12-23T18:29Z')
+})
+
+test('a submission heading alone can label a single date, never two competing rows', async () => {
+  const source = 'Build & Final Submission\n'+dateLine
+  assert.equal((await find(source,year)).date,'2026-12-23')
+  const two = heading+'\n'+dateLine+'\nThu, Dec 24, 11:59 PM IST'
+  const result = await find(two,year)
+  assert.equal(result.date,null)
+  assert.equal(result.calendar,null)
+  assert.deepEqual(result.proof,two.split('\n'))
+})
+
+test('opening headings, unrelated actions and prose do not label a date line', async () => {
+  for (const label of ['Submissions open','Registration closes','Do not miss the submission','Submission results']) {
+    assert.equal((await find(label+'\n21 Dec 2026')).date,null)
+  }
+  assert.equal((await find(heading+'\n21 Dec 2026 workshop')).date,null)
+})
+
+test('adding project deliverables before a date is an exclusive task', async () => {
+  assert.equal((await find(projectPage)).need,'Year')
+  const result = await find(projectPage,{...year,ist:'India'})
+  assert.equal(result.date,'2026-12-23')
+  assert.equal(result.time,'23:59')
+  assert.equal(result.exclusive,true)
+  assert.equal(result.calendar,null)
+  assert.deepEqual(result.proof,[projectPage])
+  assert.deepEqual(result.tasks,[projectPage])
+  assert.equal((await find('Add a photo on the project page before 21 Dec 2026.')).date,null)
+})
+
+for (const dash of ['-','–']) test('deadline label with '+dash+' keeps purpose and zone uncertain', async () => {
+  const source = 'Deadline '+dash+' 20th Dec 2026, 11:59PM IST'
+  const result = await find(source)
+  assert.equal(result.date,'2026-12-20')
+  assert.equal(result.time,'23:59')
+  assert.deepEqual(result.warnings,['Purpose not stated','Ambiguous IST'])
+  assert.deepEqual(result.proof,[source])
+})
+
+test('a two-digit year needs confirmation, even if a year was supplied', async () => {
+  for (const source of ['Submit by 20/12/26','Submit by 20 Dec 26.']) {
+    const result = await find(source,year)
+    assert.deepEqual(result.warnings,['Two-digit year'])
+    assert.equal(result.calendar,null)
+  }
+})

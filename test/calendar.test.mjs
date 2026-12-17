@@ -27,3 +27,13 @@ test('escape text and fold by UTF-8 octets', async () => {
   for (const part of line.split('\r\n')) assert.ok(Buffer.byteLength(part)<=75)
   assert.equal(line.replaceAll('\r\n ',''),'SUMMARY:'+value+'a\\,b\\;c\\\\d\\ne')
 })
+
+for (const [kind,future,soon] of [
+  ['timed','21 Dec 2026 at 12:00 UTC','18 Dec 2026 at 11:59 UTC'],
+  ['all-day','21 Dec 2026','18 Dec 2026']
+]) test(kind+' event includes one display alarm only if its trigger has not passed', async () => {
+  const file = await event('Submit by '+future+'.')
+  assert.equal(file.match(/BEGIN:VALARM/g)?.length,1)
+  assert.match(file,/BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P1D\r\nDESCRIPTION:[^\r\n]+\r\nEND:VALARM\r\nEND:VEVENT/)
+  assert.doesNotMatch(await event('Submit by '+soon+'.'),/VALARM|TRIGGER/)
+})
