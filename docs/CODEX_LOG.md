@@ -13,7 +13,7 @@ The project owner supplied the command, model and effort settings for this sessi
 
 The examples describe expected behavior. No app code, automated tests or workflows were written or run in these stages.
 
-**Plan verification and commit attempt.** In the same run, Codex used the local shell to check the example table and save the planning baseline. All 15 rows were numbered in order and had seven columns. Git denied permission to create `.git/index.lock` during staging. The files remain uncommitted. No workaround was attempted.
+**Plan verification and commit attempt.** In the same run, Codex used the local shell to check the example table and save the planning baseline. All 15 rows were numbered in order and had seven columns. Git denied permission to create `.git/index.lock` during staging. The files were still uncommitted at the end of that attempt.
 
 ### Planning history and review
 
@@ -26,4 +26,13 @@ The owner reported that the first planning attempt failed before any work becaus
 | Plan revision | `codex exec` with local edits and Git | `gpt-6.3-astra` | Medium | The owner had decided the rules. The remaining risk was careful parsing. | Saved the original planning files first, then expanded the plan to 24 examples with clock, zone, year, weekday and relative-date decisions. |
 | Build and test | `codex exec` with local shell and Node's built-in runner | `gpt-6.3-astra` | Medium | Check the parser against exact evidence and fixed-clock expectations. | All 47 initial tests failed before implementation. Added three DOM-free modules and further regression cases for action boundaries, clocks, forms and extensions. All 76 tests passed, including the 24 examples. No page or manual UI checks in this stage. |
 
-The owner authorized Git writes. Windows still denied creation of `.git/index.lock` twice. The ordered commits are in a separate local Git directory, `.local-history`, with the project folder as its work tree. The original repository remains unchanged. No remote was created and nothing was pushed.
+The owner authorized Git writes. Windows still denied creation of `.git/index.lock` twice. Codex used a separate Git directory, `.local-history`, as a workaround. The owner reports that all seven commits were subsequently restored to `.git` on `main` with their original hashes and both backup copies were removed after the hashes matched. This run verified the seven commits on `main` and committed directly to `.git`. No remote was created and nothing was pushed.
+
+### Contest wording check and repair
+
+Claude Code tried real contest wording in a check and caught a miss in the sentence that motivated the project. All 76 earlier tests passed again here. We had written them from our own wording, including “Project submission deadline: one month from your workshop date.” The parser required a submission cue, so “Deadline: one month from your workshop date.” never reached the calculation.
+
+| Stage | Codex feature | Model | Effort | Why this choice | Result |
+| --- | --- | --- | --- | --- | --- |
+| Test | `codex exec` with local edits and Node's built-in runner | `gpt-6.3-astra` | Medium | Reproduce the reported wording with a fixed clock before changing the rules. | Added examples 25–30 and nearby phrases in `678c77d`. Of 103 tests, 89 passed and 14 failed. Cases 25–29 failed. Case 30 already passed. |
+| Build and verify | `codex exec` with local shell, Node and Git | `gpt-6.3-astra` | Medium | Check the focused parsing changes against competing actions, conflicting dates and calendar eligibility. | In `a079f18`, added six more regressions and fixed classification, relative wording, inclusive boundaries and schedule evidence. All 109 tests passed. Both Git whitespace checks passed. No UI changes or manual browser checks. |
