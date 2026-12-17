@@ -1,17 +1,28 @@
 import {readdir, readFile, writeFile} from 'node:fs/promises'
-import {join, resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {join, resolve, relative, isAbsolute, sep} from 'node:path'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 
 const tokenFields = ['input_tokens', 'cached_input_tokens', 'output_tokens',
   'reasoning_output_tokens', 'total_tokens']
 const tokenLabels = ['Input', 'Cached input', 'Output', 'Reasoning', 'Total']
 const unknown = 'Unknown'
 const hidden = '[redacted]'
+const project = fileURLToPath(new URL('../', import.meta.url))
+
+function maskPath(value) {
+  const path = value.replaceAll('\\\\', '\\')
+  if (isAbsolute(path)) {
+    const rel = relative(project, path)
+    if (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep)) return value
+  }
+  return '[local path]'
+}
 
 export function redact(value) {
   return value
+    .replace(/(?:file:\/+|[a-z]:\\|(?<![\w:/<])(?:[a-z]:\/|~[\\/]|\.{2}[\\/]|[\\/](?=\S)))[^\r\n"'<>|,;`)\]}]*/gi, maskPath)
     .replace(/(?:\\?["'])?[\w-]*creator_(?:user|account)_id(?:\\?["'])?\s*[:=]\s*(?:\\?"[^"\r\n]*"|\\?'[^'\r\n]*'|[^\s,;}\]]+)/gi, hidden)
-    .replace(/creator_(?:user|account)_id/gi, hidden)
+    .replace(/creator_\w*/gi, hidden)
     .replace(/(?:"[^"\r\n]+"|[\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-]+)@(?:\[[\da-f:.]+\]|[\p{L}\p{N}](?:[\p{L}\p{N}.-]*[\p{L}\p{N}])?)/giu, hidden)
     .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, hidden)
     .replace(/(\b(?:Bearer|Basic)\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1' + hidden)
@@ -74,11 +85,32 @@ function result(call, output) {
       /^(?:Script failed|Script error:|Error:|failed to parse)/.test(header ?? '')) call.status = 'Error'
 }
 
+function actionLabel(action) {
+  const name = action?.tool_name ?? action?.tool
+  if (name !== 'Shell command' && !/^[\w.-]{1,80}$/.test(name ?? '')) return unknown
+  const title = action.arguments?.title ?? action.title
+  if (typeof title === 'string') return name + ' · ' + title.split(/\r?\n/)[0].slice(0, 100)
+  // Never copy shell scripts, patches or arbitrary arguments into the report.
+  const command = Array.isArray(action.command) ? action.command.at(-1) : action.command
+  const git = /^\s*git\s+(add|commit|status|diff|log|show|init)\b/i.exec(command)
+  return git ? name + ' · git ' + git[1] : name
+}
+
+function reviewHtml(turn, index) {
+  const outcome = parseJson(turn.responses.at(-1))?.outcome
+  const decision = ['allow', 'deny', 'ask'].includes(outcome) ? outcome : unknown
+  return `<details><summary>Turn ${index + 1} · ${escape(turn.model)} · ${escape(turn.effort)}</summary>
+<p>Action: ${escape(turn.action)}<br>Decision: ${decision}</p>
+${times(turn)}
+${table(['Usage', ...tokenLabels], [['Turn', ...usageCells(turn.usage)]], 'Recorded tokens')}</details>`
+}
+
 function readSession(rows) {
   const meta = rows.find(row => row.type === 'session_meta')?.payload
   if (!meta) throw new Error('Session file is missing session_meta')
   const spawn = meta.source?.subagent?.thread_spawn
-  const guardian = meta.source?.subagent?.other === 'guardian'
+  const guardian = meta.source?.subagent?.other === 'guardian' ||
+    rows.some(row => row.type === 'turn_context' && row.payload.model === 'codex-auto-review')
   const session = {
     id: meta.id, cli: meta.cli_version, start: meta.timestamp, end: rows.at(-1)?.timestamp,
     kind: guardian ? 'Approval reviewer' : spawn ? 'Sub-agent' : 'Main',
@@ -118,7 +150,10 @@ function readSession(rows) {
     current.last = row.timestamp
     if (row.type === 'response_item' && p.type === 'message') {
       const message = content(p.content)
-      if (p.role === 'user') current.prompts.push(message)
+      if (guardian && p.role === 'user') {
+        const marker = p.content.findLastIndex(part => part.text?.trim() === 'Planned action JSON:')
+        if (marker >= 0) current.action = actionLabel(parseJson(p.content[marker + 1]?.text))
+      } else if (p.role === 'user') current.prompts.push(message)
       if (p.role === 'assistant' && p.phase === 'final_answer') current.responses.push(message)
     }
     if (row.type === 'response_item' && p.type === 'agent_message' && spawn &&
@@ -128,7 +163,7 @@ function readSession(rows) {
     }
     if (row.type === 'response_item' && ['function_call', 'custom_tool_call'].includes(p.type)) {
       const args = parseJson(p.arguments)
-      const call = {name: p.name, command: args?.cmd ?? args?.command, time: row.timestamp, order}
+      const call = {name: actionLabel({tool: p.name, title: args?.title, command: args?.cmd ?? args?.command}), time: row.timestamp, order}
       if (p.name === 'exec') {
         const names = [...new Set(Array.from((p.input ?? '').matchAll(/\btools\.([\w_]+)/g), match => match[1]))]
         if (names.length) call.name += ` (${names.join(', ')})`
@@ -141,7 +176,7 @@ function readSession(rows) {
     }
     if (row.type === 'event_msg' && p.type === 'item_completed' && p.item.type === 'CommandExecution') {
       const item = p.item
-      getTurn(p.turn_id).tools.push({name: 'Shell command', command: item.command, exit: item.exit_code,
+      getTurn(p.turn_id).tools.push({name: actionLabel({tool: 'Shell command', command: item.command}), exit: Number.isInteger(item.exit_code) ? item.exit_code : undefined,
         status: item.status === 'failed' ? 'Error' : undefined, time: p.started_at_ms ?? row.timestamp, order})
     }
     if (row.type === 'event_msg' && p.type === 'token_count' && p.info?.last_token_usage) {
@@ -168,8 +203,6 @@ function readSession(rows) {
     turn.tools.sort((a, b) => new Date(a.time) - new Date(b.time) || a.order - b.order)
     session.turns.push(turn)
   }
-  if (guardian) session.parent = session.turns.flatMap(turn => turn.prompts)
-    .map(prompt => /^Reviewed Codex session id: ([\w-]+)/m.exec(prompt)?.[1]).find(Boolean)
   return session
 }
 
@@ -235,12 +268,12 @@ ${turn.errors.length ? `<p><strong>Recorded errors or warnings</strong></p>${tur
 ${transcript('User prompt', turn.prompts)}
 ${transcript('Final response', turn.responses)}
 <details><summary>Tools · ${turn.tools.length} calls</summary>${turn.tools.length
-    ? `<ol>${turn.tools.map(tool => `<li><strong>${escape(tool.name)}</strong> · Exit ${escape(tool.exit ?? 'unavailable')}${tool.status ? ` · ${escape(tool.status)}` : ''}${tool.command ? `<pre>${escape(Array.isArray(tool.command) ? tool.command.join('\n') : tool.command)}</pre>` : ''}</li>`).join('')}</ol>`
+    ? `<ol>${turn.tools.map(tool => `<li><strong>${escape(tool.name)}</strong> · Exit ${escape(tool.exit ?? 'unavailable')}${tool.status ? ` · ${escape(tool.status)}` : ''}</li>`).join('')}</ol>`
     : '<p>No calls recorded.</p>'}</details></details>`
 }
 
 function html(sessions, models) {
-  const label = session => [session.kind, session.name, session.path].filter(Boolean).join(' · ')
+  const label = session => [session.kind, session.name, session.path?.replace(/^\//, '')].filter(Boolean).join(' · ')
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -254,8 +287,8 @@ summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere} :focus-visible{ou
 pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:.65rem;background:#ecf1f6}
 </style></head><body><main>
 <h1>Last Date Finder — Codex Evidence Pack</h1>
-<p>Claude Code chose the models and effort, wrote the prompts, and ran the Codex command line. Codex wrote the code, tests, and docs. Balu asked for the project and decides publication.</p>
-<p>${sessions.length} sessions and ${sessions.reduce((count, session) => count + session.turns.length, 0)} turns in the supplied snapshot. Each review agent’s inherited parent turn is counted with its original session. Approval-review prompts include the transcript excerpts supplied to the reviewer. This snapshot predates the evidence-pack run.</p>
+<p>Claude Code chose the models and effort, wrote the prompts and ran the Codex command line. Codex wrote the code, tests and docs. Balu asked for the project and decides what is published.</p>
+<p>${sessions.length} sessions and ${sessions.reduce((count, session) => count + session.turns.length, 0)} turns in the supplied snapshot. Each review agent’s inherited parent turn is counted with its original session. Approval reviews show actions and decisions only, alongside timing, model, effort and token counts. Tool output is omitted.</p>
 <p>Totals use recorded turn usage. Cached input is included in input and reasoning is included in output. Unknown usage is excluded from sums.</p>
 <h2>Sessions</h2>
 ${table(['Session', 'Kind', 'Start', 'End', 'Duration', 'Turns', 'Models and effort', 'Status', ...tokenLabels], sessions.map(session => [
@@ -268,7 +301,9 @@ ${table(['Model', 'Turns', 'Turns with usage', ...tokenLabels], Object.entries(m
     model, turns.length, turns.filter(turn => turn.usage).length, ...usageCells(total(turns))
   ]), 'Recorded tokens by model')}
 <h2>Session transcripts</h2>
-${sessions.map(session => `<details><summary>${escape(label(session))} · ${escape(session.id)}</summary>
+${sessions.map(session => session.kind === 'Approval reviewer'
+    ? `<details><summary>Approval reviewer · ${escape(session.id)}</summary>${session.turns.map(reviewHtml).join('\n')}</details>`
+    : `<details><summary>${escape(label(session))} · ${escape(session.id)}</summary>
 ${times(session)}
 <p>Codex CLI ${escape(session.cli)}${session.kind === 'Main' ? '' : `<br>Parent session ${escape(session.parent)}`}</p>
 ${session.turns.map(turnHtml).join('\n')}</details>`).join('\n')}

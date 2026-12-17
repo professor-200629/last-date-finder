@@ -9,6 +9,8 @@
 
 ## Checks
 
+- Never use desktop computer use or capture desktop or browser state on the owner's machine in this project. Check pages only in a headless browser with fictional text.
+
 - Run `git diff --check` and `git diff --cached --check` for whitespace.
 - Once tests exist, run `node --test` from the project root. Use Node's built-in runner, fixed clocks and offline fixtures. Add a regression case for each date-rule change.
 - After UI changes, check the page on a narrow screen, with keyboard and screen reader, and inspect a downloaded calendar file. Report checks actually performed and any gaps.
