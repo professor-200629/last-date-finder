@@ -1,0 +1,80 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+const now = Date.parse('2026-12-17T12:00Z')
+const mail = 'Complete the workshop form. Submit your project using the project form. Project submission deadline: one month from your workshop date.'
+const ist = 'Submit by 17 December, 11:59 PM IST.'
+const year = {year: 2026}
+const day = '2026-12-21'
+const rows = [
+  [mail, {}, null, 'Multiple forms', null, '3', '12', {need:'workshop date'}],
+  [mail, {personalDate:'2026-11-21'}, day, 'Multiple forms,no time,no zone', 'day', '3', '12'],
+  ['Submission deadline: one month after your workshop.', {personalDate:'2027-01-31'}, null, 'Nonexistent target day', null, '1', ''],
+  ['Submit by 03/04/2027.', {}, null, 'Ambiguous order', null, '1', '1', {choices:['2027-04-03','2027-03-04']}],
+  ['Upload your demo by 24/12/2026 at 18:00 +05:30.', {}, '2026-12-24', '', '2026-12-24T12:30Z', '1','1',{time:'18:00', zone:'+05:30'}],
+  ['Submit before 20 Dec 2026.', {}, '2026-12-20', 'Exclusive boundary,no time,no zone', null,'1','1',{exclusive:true}],
+  ['Submit by 20 Dec 2026.', {}, '2026-12-20', 'no time,no zone', 'day','1','1',{exclusive:false}],
+  ['Submission deadline: 19 Dec 2026. Submission deadline extended to 23 Dec 2026 at 17:00 UTC.', {}, '2026-12-23', 'Multiple dates', '2026-12-23T17:00Z','2','',{replaces:['2026-12-19']}],
+  ['Submissions open 18 Dec 2026 through 22 Dec 2026.', {}, '2026-12-22', 'Multiple dates,no time,no zone', 'day','1','',{opens:'2026-12-18'}],
+  ['Submit your project by 20 December.', {}, null, 'Missing year', null,'1','1',{need:'Year'}],
+  ['Submission deadline: 15 Dec 2026 at 09:00 UTC.', {}, '2026-12-15', 'Past deadline', null,'1','',{time:'09:00'}],
+  ['Workshop: 18 Dec 2026. Submit the repository link by 2026-12-21 at 16:00.', {}, day, 'Multiple dates,no zone', 'day','2','2',{time:'16:00'}],
+  ['Submission deadline: 20 Dec 2026. Submission deadline: 22 Dec 2026.', {}, null, 'Multiple dates,Conflicting deadlines', null,'12',''],
+  ['Workshop: 21 Dec 2026. Complete the registration form.', {}, null, 'Event date only', null,'','2',{need:'Find a submission deadline'}],
+  ['Submit your slides by 29 Feb 2027.', {}, null, 'Invalid date', null],
+  ['Submit by Tuesday, 15th December 2026 at 11:59 PM GMT.', {}, '2026-12-15', 'Past deadline', null,'1','1',{time:'23:59',zone:'GMT'}],
+  ['Submit by December 21, 2026 at 11.59 pm UTC.', {}, day, '', day+'T23:59Z'],
+  ['Submit by Tuesday, Dec 21st, 2026 at 5 PM UTC.', {}, null, 'Weekday mismatch', null],
+  ['Submit by 21 Dec 2026 at midnight UTC.', {}, null, 'Ambiguous midnight', null],
+  [ist, {}, null, 'Missing year', null,'1','1',{need:'Year'}],
+  [ist, year, '2026-12-17', 'Ambiguous IST', 'day','1','1',{choices:['India (+05:30)','Israel (+02:00)','Ireland (+01:00)'],instant:null}],
+  [ist, {...year,ist:'India'}, '2026-12-17', '', '2026-12-17T18:29Z'],
+  ['Submit by 30 days after your registration at 12 noon PT.', {personalDate:'2026-11-21'}, day, 'Unresolved zone PT', 'day','1','1',{time:'12:00'}],
+  ['Submit 48 hours from your kick-off.', {personalDate:'2026-12-19'}, null, 'Missing start time', null,'1','1',{need:'Start time and zone'}],
+]
+
+async function find(text, options) {
+  const {findDeadline} = await import('../src/extract.mjs')
+  return findDeadline(text, {...options, now})
+}
+
+rows.forEach(([text, options, date, warnings, calendar, proof='1', tasks='1', extra={}], i) => {
+  test('acceptance '+(i+1), async () => {
+    const result = await find(text, options)
+    const sentences = text.split(/(?<=\.) /)
+    const select = ids => [...ids].map(n => sentences[n-1])
+    assert.equal(result.date, date)
+    assert.deepEqual(result.proof, select(proof))
+    assert.deepEqual(result.tasks, select(tasks))
+    assert.deepEqual(result.warnings, warnings ? warnings.split(',') : [])
+    assert.equal(result.calendar, calendar)
+    for (const [key,value] of Object.entries(extra)) assert.deepEqual(result[key],value)
+  })
+})
+
+for (const [text,opts,expected] of [
+  ['Submit by 29 Feb 2028.', {}, {date:'2028-02-29'}],
+  ['Submit by 29 Feb 2100.', {}, {date:null}],
+  ['Submit one month after your workshop.', {personalDate:'2026-12-21'}, {date:'2027-01-21'}],
+  ['Submit 2 weeks from your acceptance.', {personalDate:'2026-12-07'}, {date:day}],
+  ['Submit 48 hours after your registration.', {personalDate:'2026-12-19',startTime:'01:00',startZone:'+05:30'}, {calendar:'2026-12-20T19:30Z'}],
+  ['Submit by 21 Dec 2026 at 12 AM UTC.', {}, {warnings:['Ambiguous midnight']}],
+  ['Submit by 21 Dec 2026 at 5 PM GMT.', {}, {calendar:day+'T17:00Z'}],
+  ['Submit by 21 Dec 2026. Submission deadline: 2026-12-21.', {}, {warnings:['no time','no zone']}],
+  ['Register by 18 Dec 2026 and submit by 21 Dec 2026.', {}, {date:day}],
+  ['Submit by 21 Dec 26.', {}, {date:null}],
+  ['Submissions open 19 Dec 2026 - 21 Dec 2026.', {}, {date:null}],
+  ['Submit by 17 Dec 2026.', {}, {calendar:'day'}],
+  ['Submit by 15 Dec 2026.', {}, {calendar:null}],
+  ...['PST','PT','EST','ET','CET','BST'].map(z=>['Submit by 21 Dec 2026 at 5 PM '+z+'.', {}, {warnings:['Unresolved zone '+z],instant:null}]),
+]) test(text, async () => {
+  const r = await find(text,opts)
+  for (const [key,value] of Object.entries(expected)) assert.deepEqual(r[key],value)
+})
+
+test('byte-exact proof including inert markup, spacing and punctuation', async () => {
+  const line = 'Submit  <b>café</b>\tby Dec. 21st, 2026 at 11.59 pm UTC!'
+  const r = await find('Workshop.\r\n'+line+'\r\n<script>throw Error()</script>')
+  assert.deepEqual(Buffer.from(r.proof[0]),Buffer.from(line))
+  assert.equal(r.date, day)
+})
