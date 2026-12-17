@@ -36,3 +36,15 @@ Claude Code tried real contest wording in a check and caught a miss in the sente
 | --- | --- | --- | --- | --- | --- |
 | Test | `codex exec` with local edits and Node's built-in runner | `gpt-6.3-astra` | Medium | Reproduce the reported wording with a fixed clock before changing the rules. | Added examples 25–30 and nearby phrases in `678c77d`. Of 103 tests, 89 passed and 14 failed. Cases 25–29 failed. Case 30 already passed. |
 | Build and verify | `codex exec` with local shell, Node and Git | `gpt-6.3-astra` | Medium | Check the focused parsing changes against competing actions, conflicting dates and calendar eligibility. | In `a079f18`, added six more regressions and fixed classification, relative wording, inclusive boundaries and schedule evidence. All 109 tests passed. Both Git whitespace checks passed. No UI changes or manual browser checks. |
+
+### Static page and calendar download
+
+The owner supplied the `codex exec` model and effort settings for this run.
+
+| Stage | Codex feature | Model | Effort | Why this choice | Result |
+| --- | --- | --- | --- | --- | --- |
+| Build and test | `codex exec` with local shell, Node, Chrome and Git | `gpt-6.2-sol` | Medium | The hard date rules are built and tested. Standard front-end work does not need the strongest model. | Built the static page, fictional examples, one-field prompts, exact evidence, warnings, checklist and local calendar export. The date engine is unchanged. All 109 tests passed, along with JavaScript syntax and both Git whitespace checks. |
+
+Served the page on loopback under `/last-date-finder/` and stopped the server after testing. In Chrome, checked the desktop layout and dark mode at 320 CSS pixels, keyboard date entry and calendar activation, and accessible field names and result status in the accessibility tree. Tried the workshop, extension and missing-year IST examples. Inspected both downloaded files: the all-day reminder starts 21 December 2027 and ends 22 December, and the timed event starts 23 December 2027 at 17:00 UTC. DevTools exposed an example-button focus error. After fixing it, the extension and keyboard download ran without an application error. The strict connection policy blocked Chrome DevTools' own local probe.
+
+The accessibility tree check did not verify spoken output with a screen reader. Calendar import and light mode were not checked manually. A keyboard check inadvertently opened Chrome's Lens help; the browser was returned to the local page. Only fictional text was entered during testing.
