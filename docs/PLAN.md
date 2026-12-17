@@ -130,4 +130,4 @@ For case 23 and 24 only the first sentence is pasted. Two weeks after acceptance
 
 ## Out of scope
 
-No URL fetching in the app, inbox access, OCR, PDFs, automatic form completion, general natural-language understanding, saved history, accounts, backend, notifications or calendar sync. No unsupported date guesses. The watcher is separate from the app. The initial planning step created no app, tests or workflows; later stages added them. Ship is prepared, not yet published, and no remote was created.
+No URL fetching in the app, inbox access, OCR, PDFs, automatic form completion, general natural-language understanding, saved history, accounts, backend, notifications or calendar sync. No unsupported date guesses. The watcher is separate from the app. The initial planning step created no app, tests or workflows; later stages added them. See the [lifecycle record](LIFECYCLE.md) for the verified deployment.
