@@ -4,7 +4,7 @@ Claude Code helped me prepare the idea and these prompts. Claude Code also opera
 
 ## 17 December 2026
 
-The project owner supplied the command, model and effort settings for this session. Both stages were part of one request.
+Claude Code supplied the command, model and effort settings for this session, acting for Balu. Both stages were part of one request.
 
 | Stage | Codex feature | Model | Effort | Why this choice | Result |
 | --- | --- | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ The examples describe expected behavior. No app code, automated tests or workflo
 
 ### Planning history and review
 
-The owner reported that the first planning attempt failed before any work because Codex CLI 0.142.3 did not support the model. Planning was rerun with 0.167.0-alpha.3.2. In a human-requested plan check, Claude Code identified the two gaps in 12-hour times and IST handling.
+Claude Code reported that the first planning attempt failed before any work. Codex CLI 0.142.3 reported missing model metadata, and the request failed because `gpt-6.3-astra` was unavailable on the ChatGPT account. Planning was rerun with 0.167.0-alpha.3.2. In a human-requested plan check, Claude Code identified the two gaps in 12-hour times and IST handling.
 
 ### Approved plan revision and logic build
 
@@ -26,7 +26,7 @@ The owner reported that the first planning attempt failed before any work becaus
 | Plan revision | `codex exec` with local edits and Git | `gpt-6.3-astra` | Medium | The owner had decided the rules. The remaining risk was careful parsing. | Saved the original planning files first, then expanded the plan to 24 examples with clock, zone, year, weekday and relative-date decisions. |
 | Build and test | `codex exec` with local shell and Node's built-in runner | `gpt-6.3-astra` | Medium | Check the parser against exact evidence and fixed-clock expectations. | All 47 initial tests failed before implementation. Added three DOM-free modules and further regression cases for action boundaries, clocks, forms and extensions. All 76 tests passed, including the 24 examples. No page or manual UI checks in this stage. |
 
-The owner authorized Git writes. Windows still denied creation of `.git/index.lock` twice. Codex used a separate Git directory, `.local-history`, as a workaround. The owner reports that all seven commits were subsequently restored to `.git` on `main` with their original hashes and both backup copies were removed after the hashes matched. This run verified the seven commits on `main` and committed directly to `.git`. No remote was created and nothing was pushed.
+Balu authorized Git writes. Windows still denied creation of `.git/index.lock` twice. Codex used a separate Git directory, `.local-history`, as a workaround. Claude Code, acting for Balu, restored all seven commits to `.git` on `main` with their original hashes and removed both backup copies after the hashes matched. This run verified the seven commits on `main` and committed directly to `.git`. No remote was created and nothing was pushed.
 
 ### Contest wording check and repair
 
@@ -39,7 +39,7 @@ Claude Code tried real contest wording in a check and caught a miss in the sente
 
 ### Static page and calendar download
 
-The owner supplied the `codex exec` model and effort settings for this run.
+Claude Code supplied the `codex exec` model and effort settings for this run, acting for Balu.
 
 | Stage | Codex feature | Model | Effort | Why this choice | Result |
 | --- | --- | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ The accessibility tree check did not verify spoken output with a screen reader. 
 
 ### Review
 
-The owner supplied the command, model and effort settings. The Codex capability used for independent review was parallel sub-agents. Each read the whole project without making edits.
+Claude Code supplied the command, model and effort settings, acting for Balu. The Codex capability used for independent review was parallel sub-agents. Each read the whole project without making edits.
 
 | Stage | Codex feature | Model | Effort | Why this choice | Result |
 | --- | --- | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ Checked both color schemes at 320 CSS pixels, keyboard use, accessibility tree, 
 
 ### Ship preparation and Automate
 
-The project owner supplied the `codex exec` command, `gpt-6.2-sol` model and medium effort settings for this run. The workflows follow known patterns and the tests use offline fixtures.
+Claude Code supplied the `codex exec` command, `gpt-6.2-sol` model and medium effort settings for this run, acting for Balu. The workflows follow known patterns and the tests use offline fixtures.
 
 | Stage | Codex feature | Model | Effort | Why this choice | Result |
 | --- | --- | --- | --- | --- | --- |
@@ -77,7 +77,9 @@ Case 31 initially returned no date. The focused wording rule now resolves **20 D
 - [x] Served the allowlisted files locally under `/last-date-finder/`. The page, stylesheet and four JavaScript modules loaded over HTTP. Requests for tests, watcher data, planning docs and the workflow returned 404.
 - [x] Ran the full offline suite and both Git whitespace checks. This stage made no UI changes or new browser, screen-reader or calendar-import checks.
 - [ ] When publication is authorized, set Pages to GitHub Actions in the live repository. Verify push and pull request tests, automatic and manual Pages runs, the artifact and the deployed project subpath.
-- [ ] In a live repository with issues enabled, verify scheduled and manual watcher runs, both live page responses and evidence selectors, and issue creation and deduplication through the built-in token. No live fetch, issue creation, push or publication was attempted during preparation.
+- [x] On 17 December 2026, Claude Code fetched both watched pages in a read-only check. The watcher reported “unchanged” for both. With an altered baseline, the watcher produced the expected issue text using a stand-in for GitHub. The check created nothing on GitHub.
+- [x] Claude Code served the page locally with the README’s Python command on 17 December 2026.
+- [ ] In a live repository with issues enabled, verify scheduled and manual watcher runs, issue creation and deduplication through the built-in token.
 - [ ] Verify the official challenge cutoff and required submission forms before entering the challenge.
 
 ### Document
@@ -88,3 +90,12 @@ Case 31 initially returned no date. The focused wording rule now resolves **20 D
 
 Claude Code helped with the idea and prompts and operated the Codex command line. Codex wrote the code, tests and docs.
 The sandbox blocked Git from creating `.git/index.lock`, so Codex requested elevated permissions to retry staging and committing the docs.
+Claude Code resumed the session without the model flag. The retry ran on the default model `gpt-6.3-astra` at medium effort, as recorded in that turn’s context. The retry saved both documentation commits.
+
+### Ship preparation and Codex Evidence Pack
+
+| Stage | Codex feature | Model | Effort | Why this choice | Result |
+| --- | --- | --- | --- | --- | --- |
+| Ship preparation | `codex exec` with local Node, tests and Git | `gpt-6.2-sol` | Medium | Transform local session records into a self-contained HTML file and verify the output with offline tests. | Generated the Codex Evidence Pack from the supplied snapshot. The pack records main sessions, approval reviews and sub-agent reviews, including the first launch failure and the documentation retry’s model change. |
+
+The pack covers 16 sessions and 76 turns from the supplied snapshot and is 833,504 bytes. All 156 offline tests passed, including two evidence-pack tests. The generated HTML contained no literal `@` or `creator_` matches. The three review agents’ task messages are encrypted in the raw records. The pack marks these messages as unavailable and includes the agents’ final responses.

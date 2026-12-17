@@ -10,13 +10,17 @@ For example, paste “Submit your project using the project form. Project submis
 
 Serve this folder over HTTP so the browser can load JavaScript modules. With Python 3, run `python -m http.server 8000 --bind 127.0.0.1` from the project root and open http://127.0.0.1:8000/ in your browser. Press Ctrl+C to stop the server.
 
+Claude Code served the page locally with this command on 17 December 2026.
+
 There is no build step or dependency install. Run the offline tests from the project root with Node.js 24, the version used in the workflows.
 
 ```sh
 node --test
 ```
 
-The daily watcher is a separate GitHub Actions workflow. At 04:23 UTC each day (and on manual dispatch), it checks the reviewed pages in `watch/pages.json`, fetches bounded HTML, extracts only configured deadline lines, and compares them with their baselines using the same date rules. Missing, conflicting or unverifiable evidence fails the check; changed evidence creates a deduplicated issue. It does not update baselines. The workflow needs issue write access and uses GitHub's built-in token. Live checks and issue creation have not been run.
+The daily watcher is a separate GitHub Actions workflow. At 04:23 UTC each day (and on manual dispatch), it checks the reviewed pages in `watch/pages.json`, fetches bounded HTML, extracts only configured deadline lines, and compares them with their baselines using the same date rules. Missing, conflicting or unverifiable evidence fails the check; changed evidence creates a deduplicated issue. It does not update baselines. The workflow needs issue write access and uses GitHub's built-in token.
+
+On 17 December 2026, Claude Code fetched both live pages in a read-only check and the watcher reported “unchanged” for both. With an altered baseline, it produced the expected issue text using a stand-in for GitHub. The check created nothing on GitHub.
 
 ## Privacy and limits
 
