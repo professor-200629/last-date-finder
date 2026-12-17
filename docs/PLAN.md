@@ -45,9 +45,9 @@ Warn separately for missing closing time and missing time zone on a resolved day
 - Disable export for unresolved, exclusive or definitely past cutoffs. Use a generic event title, a unique UID and UTC creation timestamp. Use CRLF, proper escaping and line folding. All-day events use a date value and exclusive next-day end. Include no pasted text, form links or personal details.
 - Use native inputs and buttons, visible focus, persistent labels, a polite result announcement and text warnings. Keep long quotes and links readable at 320 CSS pixels. No horizontal scrolling or color-only cues.
 
-## Twenty-four acceptance examples
+## Thirty acceptance examples
 
-These are fictional inputs and expected results, not test runs. Freeze the clock at **2026-12-17 12:00 UTC**. Each input is one line. Sentence numbers refer to the input in order, starting at 1. **Proof** and **Tasks** mean the exact numbered sentences, including final punctuation. Tasks start unchecked. A dash means none. The warning column lists the complete expected set. **Day** means an all-day reminder on the result date. **Off** means no download.
+Freeze the clock at **2026-12-17 12:00 UTC**. **Proof** and **Tasks** refer to exact sentences numbered from 1, including punctuation, or to lines for case 29. Tasks start unchecked. A dash means none. The warning column lists the complete expected set. **Day** means an all-day reminder on the result date. **Off** means no download.
 
 **Mail A** (cases 1 and 2)
 
@@ -79,6 +79,22 @@ These are fictional inputs and expected results, not test runs. Freeze the clock
 | 22 | Same as 20, Year 2026 and India selected | 17 Dec 2026, 23:59 +05:30 | 1 | 1 | — | 2026-12-17 18:29 UTC |
 | 23 | Submit by 30 days after your registration at 12 noon PT. Registration date entered separately as 21 Nov 2026 | 21 Dec 2026, 12:00, verify PT offset | 1 | 1 | Unresolved zone PT | Day |
 | 24 | Submit 48 hours from your kick-off. Kick-off date entered separately as 19 Dec 2026 | Ask for start time and zone | 1 | 1 | Missing start time | Off |
+| 25 | Deadline: one month from your workshop date. | 21 Dec 2026 | 1 | — | Purpose not stated, no time, no zone | Day |
+| 26 | Start your project and submit it within one month of your workshop date. | 21 Dec 2026 | 1 | 1 | No time, no zone | Day |
+| 27 | Your Round 1 idea is due Dec 15, 2026. | 15 Dec 2026, passed | 1 | — | No time, no zone, past deadline | Off |
+| 28 | Applications close on 20 December 2026 at 6 PM IST. | Explain when applications close and that no submission deadline was found. Label the mention application. | 1 | — | — | Off |
+| 29 | Schedule below | Ask whether the later date is the last date | 1, 2, 3 | — | Multiple dates | Off |
+| 30 | Register, build and submit your project by 17 December, 11:59 PM IST. | With Year 2026 and India selected, 17 Dec 2026, 23:59 +05:30 | 1 | 1 | — | 2026-12-17 18:29 UTC |
+
+Cases 25 and 26 use a separate workshop date of 21 Nov 2026. Ask for it if missing. A bare Deadline, Last date or Due date is a fallback. Prefer explicit submission evidence when the fallback agrees or lacks a personal date. A known disagreement is a conflict and disables export. “On or before” includes the boundary.
+
+Case 29 preserves these three lines in order.
+
+```text
+Build & Final Submission
+10 Dec 2026, 06:00 PM
+17 Dec 2026, 11:59 PM
+```
 
 For case 23 and 24 only the first sentence is pasted. Two weeks after acceptance on 7 Dec 2026 gives 21 Dec 2026. Treat 12 AM like case 19.
 
@@ -98,7 +114,7 @@ For case 23 and 24 only the first sentence is pasted. Two weeks after acceptance
 
 | Risk | Check or mitigation |
 | --- | --- |
-| A confident wrong answer | Test all 24 examples, reordered sentences, repeated dates, leap years and year rollover. Refuse unsupported interpretations. |
+| A confident wrong answer | Test all 30 examples, reordered sentences, repeated dates, leap years and year rollover. Refuse unsupported interpretations. |
 | A wrong calendar day | Check offset crossings, month and year boundaries, all-day end dates and actual import into a calendar. |
 | Private text leaks or runs as markup | Use plain text rendering, no storage or telemetry, and no network calls from the page after loading. Test pasted markup and inspect network activity using fictional text. |
 | A warning or second form is missed | Review with a keyboard and screen reader at phone width. Check that edits clear old answers and unchecked tasks remain distinct. |

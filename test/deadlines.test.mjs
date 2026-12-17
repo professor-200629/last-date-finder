@@ -6,6 +6,11 @@ const mail = 'Complete the workshop form. Submit your project using the project 
 const ist = 'Submit by 17 December, 11:59 PM IST.'
 const year = {year: 2026}
 const day = '2026-12-21'
+const workshop = {personalDate:'2026-11-21'}
+const bare = 'Deadline: one month from your workshop date.'
+const application = 'Applications close on 20 December 2026 at 6 PM IST.'
+const schedule = 'Build & Final Submission\n10 Dec 2026, 06:00 PM\n17 Dec 2026, 11:59 PM'
+const explicit = 'Submit by 21 Dec 2026 at 5 PM UTC.'
 const rows = [
   [mail, {}, null, 'Multiple forms', null, '3', '12', {need:'workshop date'}],
   [mail, {personalDate:'2026-11-21'}, day, 'Multiple forms,no time,no zone', 'day', '3', '12'],
@@ -31,6 +36,14 @@ const rows = [
   [ist, {...year,ist:'India'}, '2026-12-17', '', '2026-12-17T18:29Z'],
   ['Submit by 30 days after your registration at 12 noon PT.', {personalDate:'2026-11-21'}, day, 'Unresolved zone PT', 'day','1','1',{time:'12:00'}],
   ['Submit 48 hours from your kick-off.', {personalDate:'2026-12-19'}, null, 'Missing start time', null,'1','1',{need:'Start time and zone'}],
+  [bare, workshop, day, 'Purpose not stated,no time,no zone', 'day','1',''],
+  ['Start your project and submit it within one month of your workshop date.', workshop, day, 'no time,no zone', 'day'],
+  ['Your Round 1 idea is due Dec 15, 2026.', {}, '2026-12-15', 'no time,no zone,Past deadline', null,'1',''],
+  [application, {}, null, '', null,'1','',{need:application+' No submission deadline was found.',
+    mentions:[{date:'2026-12-20',role:'application',raw:'20 December 2026',proof:application}]}],
+  [schedule, {}, null, 'Multiple dates', null,'123','',{need:'Confirm whether the later date is the last date for submission'}],
+  ['Register, build and submit your project by 17 December, 11:59 PM IST.', {...year,ist:'India'}, '2026-12-17', '', '2026-12-17T18:29Z','1','1',
+    {time:'23:59',zone:'+05:30',instant:'2026-12-17T18:29Z'}],
 ]
 
 async function find(text, options) {
@@ -41,7 +54,7 @@ async function find(text, options) {
 rows.forEach(([text, options, date, warnings, calendar, proof='1', tasks='1', extra={}], i) => {
   test('acceptance '+(i+1), async () => {
     const result = await find(text, options)
-    const sentences = text.split(/(?<=\.) /)
+    const sentences = text.split(/(?<=\.) |\n/)
     const select = ids => [...ids].map(n => sentences[n-1])
     assert.equal(result.date, date)
     assert.deepEqual(result.proof, select(proof))
@@ -53,6 +66,17 @@ rows.forEach(([text, options, date, warnings, calendar, proof='1', tasks='1', ex
 })
 
 for (const [text,opts,expected] of [
+  [bare, {}, {date:null,need:'workshop date',proof:[bare],calendar:null}],
+  [bare+' '+explicit, workshop, {date:day,proof:[explicit],calendar:day+'T17:00Z',warnings:[]}],
+  [explicit+' '+bare, {}, {date:day,proof:[explicit]}],
+  [bare+' Submit by 22 Dec 2026.', workshop, {date:null,calendar:null,warnings:['Conflicting deadlines'],proof:[bare,'Submit by 22 Dec 2026.']}],
+  ['Deadline: 22 Dec 2026. '+explicit, {}, {date:null,calendar:null,warnings:['Multiple dates','Conflicting deadlines']}],
+  ...['Last date:', 'Due date:'].map(label=>[label+' 21 Dec 2026.', {}, {date:day,warnings:['Purpose not stated','no time','no zone']}]),
+  ...['Entries close', 'Submission closes on', 'Submission ends on', 'Submit no later than', 'Submit on or before', 'Submit till', 'Submit until']
+    .map(prefix=>[prefix+' 21 Dec 2026.', {}, {date:day,exclusive:false,calendar:'day'}]),
+  ['Submit on or before one month after your workshop.', workshop, {date:day,exclusive:false,calendar:'day'}],
+  ...['Workshop ends on', 'Judging of entries ends on', 'Results due date:', 'Registration closes on', 'Last date: registration closes on', 'Submit your application by']
+    .map(prefix=>[prefix+' 21 Dec 2026.', {}, {date:null,calendar:null}]),
   ['Submit by 29 Feb 2028.', {}, {date:'2028-02-29'}],
   ['Submit by 29 Feb 2100.', {}, {date:null}],
   ['Submit one month after your workshop.', {personalDate:'2026-12-21'}, {date:'2027-01-21'}],
