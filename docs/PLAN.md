@@ -27,14 +27,14 @@ Keep original text spans while matching on a normalized copy. Treat full sentenc
 | Case | Decision |
 | --- | --- |
 | Event or submission | Prefer explicit project entry, upload or submission cutoffs. A workshop, judging, registration or results date alone cannot answer the question. Bind each date to its own action. Show other dates with their roles. |
-| Date order and validity | Accept ISO `YYYY-MM-DD`, named months with a four-digit year and slash dates with only one valid reading. If both day/month orders give different valid dates, show both and ask the user to verify. Validate leap years and month lengths. Reject impossible dates and two-digit years. Never rely on browser string parsing or rollover. |
-| Missing year | Request the full date from the source. Do not fill in the current year or roll forward to next year. |
-| Personal date | Support “one month from your workshop date” and “one month after your workshop”. Ask for the actual workshop date even if a general event date appears. Add one calendar month, preserving the day and carrying December into January. Never substitute 30 days. |
+| Date order and validity | Accept ISO `YYYY-MM-DD`, named months in either order with optional ordinals, comma and weekday (15th December 2026, December 21, 2026, Dec 21st, 2026) and slash dates with only one valid reading. If both day/month orders give different valid dates, show both and ask the user to verify. Validate leap years and month lengths. Reject impossible dates and two-digit years. Never rely on browser string parsing or rollover. |
+| Missing year | Show a labeled Year input for a missing year. Calculate only after entry. Check any stated weekday against the complete date and require verification on mismatch. Do not fill in the current year or roll forward to next year. |
+| Personal date | Support one month, 30 days, 2 weeks or 48 hours from or after your workshop, registration, acceptance or kick-off date. Ask for that personal date even if an event is listed. Add days and weeks as calendar days. Hours require a start time and exact zone for elapsed time. Add one calendar month, preserving the day and carrying December into January. Never substitute 30 days. |
 | Month-end | If the target day does not exist, ask for the organizer's rule. For 31 Jan + 1 month, neither the last day of February nor a day in March is justified without more evidence. |
 | By or before | “By” includes the stated boundary. A day alone supplies no clock time. “Before” excludes the boundary. Display **Before [boundary]** and retain the qualifier. Do not subtract a day or a minute to invent a last instant. |
 | Extension or conflict | An explicit, unambiguous extension for the same submission replaces the earlier date. Show both dates and keep the extension proof. Otherwise show all competing sentences and ask which applies. Neither the latest date nor the last mention wins automatically. |
 | Ranges | Use the end of an explicitly inclusive submission window (“through” or “inclusive”). Label the start. A bare date range or event schedule does not establish a submission cutoff. |
-| Time and zone | Accept an explicit 24-hour time with UTC or a numeric UTC offset. Preserve the original local date, time and offset. Never assume midnight, 23:59 or the device zone. Treat ambiguous abbreviations such as IST as unresolved zones. |
+| Time and zone | Accept 24-hour times and 11:59 PM, 11.59 pm, 5 PM, 12 noon and 12 AM. For dated midnight (including 12 AM), ask whether it starts or ends the day. Preserve local values. UTC, GMT and signed numeric offsets are exact. Never assume the device zone. For IST offer unselected standard offsets in order India (+05:30), Israel (+02:00), Ireland (+01:00). Calculate the instant only after selection. For PST, PT, EST, ET, CET and BST request an explicit UTC offset. |
 | Past dates | Compare a known instant with an injected clock. Without an instant, flag a past day only when it has ended in every supported zone. Never declare an uncertain same-day cutoff expired, hide a past date or advance the year. |
 
 Warn separately for missing closing time and missing time zone on a resolved day. Flag two or more distinct source dates even if their roles are clear. Repeated mentions of the same date count once. Flag distinct forms by their names or clearly separate destinations. A repeated link alone does not prove two forms. For unresolved answers, prioritize the reason and form/date warnings. Recheck time and zone once a day is resolved.
@@ -45,7 +45,7 @@ Warn separately for missing closing time and missing time zone on a resolved day
 - Disable export for unresolved, exclusive or definitely past cutoffs. Use a generic event title, a unique UID and UTC creation timestamp. Use CRLF, proper escaping and line folding. All-day events use a date value and exclusive next-day end. Include no pasted text, form links or personal details.
 - Use native inputs and buttons, visible focus, persistent labels, a polite result announcement and text warnings. Keep long quotes and links readable at 320 CSS pixels. No horizontal scrolling or color-only cues.
 
-## Fifteen acceptance examples
+## Twenty-four acceptance examples
 
 These are fictional inputs and expected results, not test runs. Freeze the clock at **2026-12-17 12:00 UTC**. Each input is one line. Sentence numbers refer to the input in order, starting at 1. **Proof** and **Tasks** mean the exact numbered sentences, including final punctuation. Tasks start unchecked. A dash means none. The warning column lists the complete expected set. **Day** means an all-day reminder on the result date. **Off** means no download.
 
@@ -70,6 +70,17 @@ These are fictional inputs and expected results, not test runs. Freeze the clock
 | 13 | Submission deadline: 20 Dec 2026. Submission deadline: 22 Dec 2026. | No single date, verify 20 or 22 Dec 2026 | 1, 2 | — | Multiple dates, conflicting deadlines | Off |
 | 14 | Workshop: 21 Dec 2026. Complete the registration form. | No submission deadline found | — | 2 | Event date only | Off |
 | 15 | Submit your slides by 29 Feb 2027. | No date, verify original notice | 1 | 1 | Invalid date | Off |
+| 16 | Submit by Tuesday, 15th December 2026 at 11:59 PM GMT. | 15 Dec 2026, 23:59 GMT, passed | 1 | 1 | Past deadline | Off |
+| 17 | Submit by December 21, 2026 at 11.59 pm UTC. | 21 Dec 2026, 23:59 UTC | 1 | 1 | — | 2026-12-21 23:59 UTC |
+| 18 | Submit by Tuesday, Dec 21st, 2026 at 5 PM UTC. | Verify weekday, 21 Dec is Monday | 1 | 1 | Weekday mismatch | Off |
+| 19 | Submit by 21 Dec 2026 at midnight UTC. | Verify start or end of 21 Dec | 1 | 1 | Ambiguous midnight | Off |
+| 20 | Submit by 17 December, 11:59 PM IST. | Ask for Year, then IST choice | 1 | 1 | Missing year | Off |
+| 21 | Same as 20, Year 2026 | 17 Dec 2026, 23:59, choose IST offset | 1 | 1 | Ambiguous IST | Day |
+| 22 | Same as 20, Year 2026 and India selected | 17 Dec 2026, 23:59 +05:30 | 1 | 1 | — | 2026-12-17 18:29 UTC |
+| 23 | Submit by 30 days after your registration at 12 noon PT. Registration date entered separately as 21 Nov 2026 | 21 Dec 2026, 12:00, verify PT offset | 1 | 1 | Unresolved zone PT | Day |
+| 24 | Submit 48 hours from your kick-off. Kick-off date entered separately as 19 Dec 2026 | Ask for start time and zone | 1 | 1 | Missing start time | Off |
+
+For case 23 and 24 only the first sentence is pasted. Two weeks after acceptance on 7 Dec 2026 gives 21 Dec 2026. Treat 12 AM like case 19.
 
 ## Planned files
 
@@ -87,7 +98,7 @@ These are fictional inputs and expected results, not test runs. Freeze the clock
 
 | Risk | Check or mitigation |
 | --- | --- |
-| A confident wrong answer | Test all 15 examples, reordered sentences, repeated dates, leap years and year rollover. Refuse unsupported interpretations. |
+| A confident wrong answer | Test all 24 examples, reordered sentences, repeated dates, leap years and year rollover. Refuse unsupported interpretations. |
 | A wrong calendar day | Check offset crossings, month and year boundaries, all-day end dates and actual import into a calendar. |
 | Private text leaks or runs as markup | Use plain text rendering, no storage or telemetry, and no network calls from the page after loading. Test pasted markup and inspect network activity using fictional text. |
 | A warning or second form is missed | Review with a keyboard and screen reader at phone width. Check that edits clear old answers and unchecked tasks remain distinct. |
