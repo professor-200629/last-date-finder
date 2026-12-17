@@ -79,3 +79,12 @@ Case 31 initially returned no date. The focused wording rule now resolves **20 D
 - [ ] When publication is authorized, set Pages to GitHub Actions in the live repository. Verify push and pull request tests, automatic and manual Pages runs, the artifact and the deployed project subpath.
 - [ ] In a live repository with issues enabled, verify scheduled and manual watcher runs, both live page responses and evidence selectors, and issue creation and deduplication through the built-in token. No live fetch, issue creation, push or publication was attempted during preparation.
 - [ ] Verify the official challenge cutoff and required submission forms before entering the challenge.
+
+### Document
+
+| Stage | Codex feature | Model | Effort | Why this choice | Result |
+| --- | --- | --- | --- | --- | --- |
+| Document | `codex exec` with local repository inspection and edits | `gpt-6-luna` | Medium | This is writing from facts already in the repository and does not need a stronger model. | Added README, MIT license and lifecycle table; reconciled the plan's stale case count and file/workflow descriptions. Checked documented commands and watcher behavior against tracked files. |
+
+Claude Code helped with the idea and prompts and operated the Codex command line. Codex wrote the code, tests and docs.
+The sandbox blocked Git from creating `.git/index.lock`, so Codex requested elevated permissions to retry staging and committing the docs.

@@ -107,15 +107,15 @@ For case 23 and 24 only the first sentence is pasted. Two weeks after acceptance
 | `index.html`, `styles.css`, `src/app.mjs` | Accessible page, example, local state and download. Use relative paths for GitHub Pages. |
 | `src/extract.mjs`, `src/dates.mjs`, `src/calendar.mjs` | Source spans, tasks and candidate roles, strict date decisions, calendar serialization. Keep these independent of the DOM. |
 | `test/deadlines.test.mjs`, `test/calendar.test.mjs` | Table-driven examples, exact quotes, warnings, tasks and calendar checks using Node's built-in test runner. |
-| `README.md` | Local use, privacy, limits, manual checks and future Pages setup. |
-| `.github/workflows/test.yml`, `.github/workflows/watch.yml` | Future push tests and scheduled public-page checks. |
+| `README.md`, `LICENSE`, `docs/LIFECYCLE.md` | Local use, privacy, limits, license and stage history. |
+| `.github/workflows/test.yml`, `.github/workflows/pages.yml`, `.github/workflows/watch.yml` | Push and pull request tests, Pages packaging/deployment after successful main tests, and scheduled public-page checks. |
 | `watch/pages.json`, `watch/check.mjs`, `test/watch.test.mjs` | Future reviewed public URLs and baselines, comparison logic and offline fixtures. |
 
 ## Main risks and checks
 
 | Risk | Check or mitigation |
 | --- | --- |
-| A confident wrong answer | Test all 30 examples, reordered sentences, repeated dates, leap years and year rollover. Refuse unsupported interpretations. |
+| A confident wrong answer | Test all 31 examples, reordered sentences, repeated dates, leap years and year rollover. Refuse unsupported interpretations. |
 | A wrong calendar day | Check offset crossings, month and year boundaries, all-day end dates and actual import into a calendar. |
 | Private text leaks or runs as markup | Use plain text rendering, no storage or telemetry, and no network calls from the page after loading. Test pasted markup and inspect network activity using fictional text. |
 | A warning or second form is missed | Review with a keyboard and screen reader at phone width. Check that edits clear old answers and unchecked tasks remain distinct. |
@@ -130,4 +130,4 @@ For case 23 and 24 only the first sentence is pasted. Two weeks after acceptance
 
 ## Out of scope
 
-No URL fetching in the app, inbox access, OCR, PDFs, automatic form completion, general natural-language understanding, saved history, accounts, backend, notifications or calendar sync. No unsupported date guesses. The future watcher is separate from the app. This planning step creates no app, tests, workflows, remote repository or deployment.
+No URL fetching in the app, inbox access, OCR, PDFs, automatic form completion, general natural-language understanding, saved history, accounts, backend, notifications or calendar sync. No unsupported date guesses. The watcher is separate from the app. The initial planning step created no app, tests or workflows; later stages added them. Ship is prepared, not yet published, and no remote was created.
