@@ -37,9 +37,9 @@ function dateRow(row, year) {
   const text = row.replace(/\s+/g,' ')
   const dates = datesIn(text,year)
   if (!dates.length || !/^(?:(?:sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\.?,? )?$/i.test(text.slice(0,dates[0].index))) return null
-  const suffix = text.slice(dates.at(-1).end)
-  if (!/^(?:,? (?:at )?(?:\d{1,2}(?:[:.]\d\d)?(?: ?(?:am|pm))?|midnight|12 noon)(?: (?:[A-Z]{2,5}|(?:UTC|GMT)?[+-]\d\d:\d\d))?)?[.!]?$/i.test(suffix)) return null
-  return {text,dates}
+  const suffix = text.slice(dates.at(-1).end).replace(/([ap])\.m\./gi,'$1m')
+  const plain = /^(?:,? (?:at )?(?:\d{1,2}(?:[:.]\d\d)?(?: ?(?:am|pm))?|midnight|12 noon)(?: (?:[A-Z]{2,5}|(?:UTC|GMT)?[+-]\d\d:\d\d))?)?[.!]?$/i.test(suffix)
+  return {text,dates,plain}
 }
 
 function candidate(text, dates, relative) {
@@ -58,8 +58,8 @@ function candidate(text, dates, relative) {
   const last = dates.at(-1)
   if (last.error) return last
   if (window && dates[0].date > last.date) return {error:'Invalid range'}
-  if (!window && /\b(?:opens?|starts?|begins?|after|not before)\b/i.test(text.slice(0,last.index))) return null
   const before = text.slice(0,last.index)
+  if (!window && (/\b(?:opens?|starts?|begins?)\b/i.test(text) || /\b(?:after|not before)\b/i.test(before))) return null
   const after = text.slice(last.end)
   const clock = clockIn(after)
   return {
@@ -77,15 +77,18 @@ function collect(source, options) {
   for (let i=0; i<lines.length; i++) {
     if (heading.test(lines[i])) {
       const rows = []
-      while (i+1 < lines.length) {
-        const row = dateRow(lines[i+1],options.year)
+      for (let j=i+1; j<lines.length; j++) {
+        const row = dateRow(lines[j],options.year)
         if (!row) break
         rows.push(row)
-        i++
-        for (const {date,raw} of row.dates) mentions.push({role:'submission',date,raw,proof:lines[i]})
       }
-      if (rows.length) {
-        const proof = lines.slice(i-rows.length,i+1)
+      // Extra wording can disqualify a lone row, never hide a competing date.
+      if (rows.length>1 || rows[0]?.plain) {
+        const proof = lines.slice(i,i+rows.length+1)
+        for (const row of rows) {
+          i++
+          for (const {date,raw} of row.dates) mentions.push({role:'submission',date,raw,proof:lines[i]})
+        }
         const value = rows.length===1 ? candidate(rows[0].text,rows[0].dates)
           : {need:'Confirm whether the later date is the last date for submission'}
         candidates.push({...value,proof})
