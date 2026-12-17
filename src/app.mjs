@@ -77,8 +77,10 @@ function resetAnswer(detail) {
   title.classList.remove('deadline')
   title.textContent = 'Find your submission deadline'
   showText($('answer-detail'), detail)
+  showText($('calculation'), '')
+  showText($('countdown'), '')
   clarification.replaceChildren()
-  for (const id of ['countdown', 'calculation', 'clarification', 'reset-details', 'evidence', 'warnings', 'checklist', 'calendar', 'calendar-help', 'other-dates']) {
+  for (const id of ['clarification', 'reset-details', 'evidence', 'warnings', 'checklist', 'calendar', 'calendar-help', 'other-dates']) {
     $(id).hidden = true
   }
   for (const id of ['quotes', 'warning-list', 'task-list', 'other-list']) $(id).replaceChildren()
@@ -145,17 +147,16 @@ function renderQuestion(result) {
     field.setAttribute('aria-describedby', hint.id)
     clarification.append(hint)
   }
-  if (currentQuestion === 'startZone') {
-    const apply = document.createElement('button')
-    apply.type = 'submit'
-    apply.textContent = 'Apply time zone'
-    clarification.append(apply)
-    field.addEventListener('input', () => field.setCustomValidity(''))
-  } else {
-    field.addEventListener(field.tagName === 'SELECT' ? 'change' : 'input', () => {
-      if (field.validity.valid) applyAnswer(field)
-    })
-  }
+  const apply = document.createElement('button')
+  apply.type = 'submit'
+  apply.textContent = 'Apply '+label.textContent.toLowerCase()
+  if (currentQuestion === 'ist' || currentQuestion === 'startZone') apply.textContent = 'Apply time zone'
+  clarification.append(apply)
+  field.addEventListener('input', () => {
+    field.setCustomValidity('')
+    $('calendar').hidden = true
+    $('calendar-help').hidden = true
+  })
 }
 
 function applyAnswer(field) {
@@ -205,8 +206,8 @@ function renderProof(result) {
 function renderWarnings(result) {
   const list = $('warning-list')
   list.replaceChildren()
-  $('warnings').hidden = !result.warnings.length
   for (const warning of result.warnings) {
+    if (warning === 'Past deadline') continue
     const item = document.createElement('li')
     if (warning.startsWith('Unresolved zone ')) {
       item.textContent = `Ask the organizer for the UTC offset for ${result.zone || warning.slice('Unresolved zone '.length)} on that date.`
@@ -217,6 +218,7 @@ function renderWarnings(result) {
     }
     list.append(item)
   }
+  $('warnings').hidden = !list.childElementCount
 }
 
 function renderTasks(tasks) {
@@ -293,6 +295,8 @@ function renderResult(result, now = Date.now()) {
     detail = `Check whether the notice means ${result.choices.map(date => dateFormat.format(new Date(date))).join(' or ')}.`
   } else if (result.need === 'Confirm whether the later date is the last date for submission') {
     detail = 'Ask the organizer whether the later date is the submission cutoff.'
+  } else if (result.need?.endsWith(' No submission deadline was found.')) {
+    detail = 'This is an application cutoff. No submission deadline was found. Check for a separate project deadline.'
   } else if (!currentQuestion && (!result.warnings.length || result.need?.endsWith('deadline'))) {
     detail = 'Look for a date tied to submitting or uploading your project, or ask the organizer for the cutoff.'
   }
@@ -300,7 +304,8 @@ function renderResult(result, now = Date.now()) {
 
   const remaining = Date.parse(result.instant) - now
   const days = Math.floor(remaining / 86_400_000)
-  showText($('countdown'), remaining > 0 ? (days === 0 ? 'Less than 1 day left' : `${days} full ${days === 1 ? 'day' : 'days'} left`) : '')
+  const countdown = days === 0 ? 'Less than 1 day left' : `${days} full ${days === 1 ? 'day' : 'days'} left`
+  showText($('countdown'), result.warnings.includes('Past deadline') ? warnings['Past deadline'] : remaining > 0 ? countdown : '')
   const calculation = hasDate && result.calculation
   showText($('calculation'), calculation
     ? `Calculated ${calculation.unit} from your ${calculation.anchor} on ${dateFormat.format(new Date(calculation.personalDate))}.`
