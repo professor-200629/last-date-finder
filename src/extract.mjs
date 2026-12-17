@@ -60,18 +60,26 @@ function collect(source, options) {
     const clauses = line.split(/;\s*|(?:, | and )(?=(?:submit|upload|submission|register|registration|workshop|judging|results)\b)/i)
     for (const text of clauses) {
       const dates = datesIn(text,options.year)
-      const submission = action.test(text) && (!otherAction.test(text) || relativeDate(text,options))
+      const submission = action.test(text) && !otherAction.test(text)
       const label = submission ? 'submission' : text.match(role)?.[0].toLowerCase() || 'other'
       for (const {date,raw} of dates) mentions.push({role:label,date,raw,proof})
       if (!submission) continue
       const value = candidate(text,dates,options)
-      if (value) candidates.push({...value,proof})
+      const subject = text.match(/\b(?:demo|slides|repository|video|report|project)\b/i)?.[0].toLowerCase()
+      if (value) candidates.push({...value,proof,subject})
     }
   }
   const warnings = []
   if (forms.size>1 || links.size>1) warnings.push('Multiple forms')
   if (new Set(mentions.map(m=>m.date || m.raw.toLowerCase())).size>1) warnings.push('Multiple dates')
   return {tasks,candidates,mentions,warnings}
+}
+
+function extendsDeadline(previous, extension) {
+  if (previous === extension) return true
+  if (!previous.date || previous.error || extension.error || previous.subject !== extension.subject) return false
+  if (previous.date !== extension.date) return previous.date < extension.date
+  return previous.zone === extension.zone && previous.time && previous.time < extension.time
 }
 
 /**
@@ -93,7 +101,7 @@ export function findDeadline(source, options = {}) {
   }
   const extensions = candidates.filter(c=>c.extended)
   let selected = candidates
-  if (extensions.length===1 && candidates.every(c=>c.date && !c.error && c.date<=extensions[0].date)) {
+  if (extensions.length===1 && candidates.every(c=>extendsDeadline(c,extensions[0]))) {
     selected = extensions
     result.replaces = candidates.filter(c=>!c.extended).map(c=>c.date)
   }
