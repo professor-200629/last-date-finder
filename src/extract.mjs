@@ -1,6 +1,6 @@
 import {datesIn, relativeDate, clockIn, resolveZone, addDays} from './dates.mjs'
 
-const action = /\b(?:submit|upload|submissions?|project entr(?:y|ies)|entries close|idea is due)\b/i
+const action = /\b(?:submit|upload|submissions?|project entr(?:y|ies)|entries close|idea is due)\b|^final date for project uploads is\b/i
 const task = /^(?:please )?(?:submit|upload|complete|fill|register|send|attach|start\b.* and (?:submit|upload))\b/i
 const role = /\b(workshop|registration|register|judging|results|event)\b/i
 const bareLabel = /^(?:deadline|last date|due date)\s*[:–-]/i

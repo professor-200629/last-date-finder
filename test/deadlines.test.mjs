@@ -44,6 +44,8 @@ const rows = [
   [schedule, {}, null, 'Multiple dates', null,'123','',{need:'Confirm whether the later date is the last date for submission'}],
   ['Register, build and submit your project by 17 December, 11:59 PM IST.', {...year,ist:'India'}, '2026-12-17', '', '2026-12-17T18:29Z','1','1',
     {time:'23:59',zone:'+05:30',instant:'2026-12-17T18:29Z'}],
+  ['Final date for project uploads is 20 December 2026, 5 PM UTC.', {}, '2026-12-20', '', '2026-12-20T17:00Z','1','',
+    {time:'17:00',zone:'UTC',instant:'2026-12-20T17:00Z'}],
 ]
 
 async function find(text, options) {

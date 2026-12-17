@@ -45,7 +45,7 @@ Warn separately for missing closing time and missing time zone on a resolved day
 - Disable export for unresolved, exclusive or definitely past cutoffs. Use a generic event title, a unique UID and UTC creation timestamp. Use CRLF, proper escaping and line folding. All-day events use a date value and exclusive next-day end. Include no pasted text, form links or personal details.
 - Use native inputs and buttons, visible focus, persistent labels, a polite result announcement and text warnings. Keep long quotes and links readable at 320 CSS pixels. No horizontal scrolling or color-only cues.
 
-## Thirty acceptance examples
+## Acceptance examples
 
 Freeze the clock at **2026-12-17 12:00 UTC**. **Proof** and **Tasks** refer to exact sentences numbered from 1, including punctuation, or to lines for case 29. Tasks start unchecked. A dash means none. The warning column lists the complete expected set. **Day** means an all-day reminder on the result date. **Off** means no download.
 
@@ -85,6 +85,7 @@ Freeze the clock at **2026-12-17 12:00 UTC**. **Proof** and **Tasks** refer to e
 | 28 | Applications close on 20 December 2026 at 6 PM IST. | Explain when applications close and that no submission deadline was found. Label the mention application. | 1 | — | — | Off |
 | 29 | Schedule below | Ask whether the later date is the last date | 1, 2, 3 | — | Multiple dates | Off |
 | 30 | Register, build and submit your project by 17 December, 11:59 PM IST. | With Year 2026 and India selected, 17 Dec 2026, 23:59 +05:30 | 1 | 1 | — | 2026-12-17 18:29 UTC |
+| 31 | Final date for project uploads is 20 December 2026, 5 PM UTC. | 20 Dec 2026, 17:00 UTC | 1 | — | — | 2026-12-20 17:00 UTC |
 
 Cases 25 and 26 use a separate workshop date of 21 Nov 2026. Ask for it if missing. A bare Deadline, Last date or Due date is a fallback. Prefer explicit submission evidence when the fallback agrees or lacks a personal date. A known disagreement is a conflict and disables export. “On or before” includes the boundary.
 
