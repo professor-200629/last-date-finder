@@ -18,6 +18,7 @@ const warnings = {
   'Verify submission dates': 'Ask the organizer which of the dates is the submission cutoff.',
   'Invalid range': 'The submission window appears to close before it opens. Ask the organizer for the correct dates.',
   'Missing year': 'The notice leaves out the year. Check it before entering it above.',
+  'Two-digit year': 'The notice gives a two-digit year. Confirm the four-digit year and update the text above.',
   'Invalid date': 'The date is invalid. Check the day, month and four-digit year against the original notice.',
   'Ambiguous order': 'The date can be read two ways. Ask the organizer which day and month they mean.',
   'Weekday mismatch': 'The weekday and calendar date disagree. Ask the organizer which is correct.',

@@ -20,6 +20,7 @@ export function addDays(date, days) {
 
 function parseDate(match, suppliedYear) {
   const [,y,m,d,a,b,slashYear,first,name,other,last,printedYear] = match
+  if ((slashYear || printedYear)?.length === 2) return {error:'Two-digit year'}
   if (a) {
     const choices = [...new Set([valid(slashYear,b,a),valid(slashYear,a,b)].filter(Boolean))]
     if (choices.length > 1) return {error:'Ambiguous order',choices}

@@ -3,7 +3,9 @@ import {datesIn, relativeDate, clockIn, resolveZone, addDays} from './dates.mjs'
 const action = /\b(?:submit|upload|submissions?|project entr(?:y|ies)|entries close|idea is due)\b/i
 const task = /^(?:please )?(?:submit|upload|complete|fill|register|send|attach|start\b.* and (?:submit|upload))\b/i
 const role = /\b(workshop|registration|register|judging|results|event)\b/i
-const bareLabel = /^(?:deadline|last date|due date)\s*:/i
+const bareLabel = /^(?:deadline|last date|due date)\s*[:–-]/i
+const projectTask = /^(?:please )?add (?:your )?(?:repo(?:sitory)?|demo video)\b.*\bon the project page (?:by|before)\b/i
+const heading = /^(?:(?:build & )?(?:final |project )?submissions?(?: closes?| deadline)?|entries close):?$/i
 const exclusive = /(?<!\bon or )\bbefore\b/i
 
 function classify(text, relative) {
@@ -12,24 +14,31 @@ function classify(text, relative) {
   const subject = relative ? text.split(/\b(?:from|after|within)\b/i)[0] : text
   const other = subject.match(role)
   if (other) return other[0].toLowerCase()
-  if (action.test(text)) return 'submission'
+  if (action.test(text) || projectTask.test(text)) return 'submission'
   return bareLabel.test(text) ? 'unspecified' : 'other'
 }
 
-function sentences(source) {
+function sentences(line) {
   const units = []
-  for (const line of source.split(/\r\n?|\n/)) {
-    let start = 0
-    for (const mark of line.matchAll(/[.!?]+(?=\s|$)/g)) {
-      const end = mark.index+mark[0].length
-      const part = line.slice(start,end)
-      if (/\b(?:jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun|e\.g|i\.e)\.$/i.test(part)) continue
-      units.push(part.trim())
-      start = end
-    }
-    if (line.slice(start).trim()) units.push(line.slice(start).trim())
+  let start = 0
+  for (const mark of line.matchAll(/[.!?]+(?=\s|$)/g)) {
+    const end = mark.index+mark[0].length
+    const part = line.slice(start,end)
+    if (/\b(?:jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun|e\.g|i\.e)\.$/i.test(part)) continue
+    units.push(part.trim())
+    start = end
   }
+  if (line.slice(start).trim()) units.push(line.slice(start).trim())
   return units
+}
+
+function dateRow(row, year) {
+  const text = row.replace(/\s+/g,' ')
+  const dates = datesIn(text,year)
+  if (!dates.length || !/^(?:(?:sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\.?,? )?$/i.test(text.slice(0,dates[0].index))) return null
+  const suffix = text.slice(dates.at(-1).end)
+  if (!/^(?:,? (?:at )?(?:\d{1,2}(?:[:.]\d\d)?(?: ?(?:am|pm))?|midnight|12 noon)(?: (?:[A-Z]{2,5}|(?:UTC|GMT)?[+-]\d\d:\d\d))?)?[.!]?$/i.test(suffix)) return null
+  return {text,dates}
 }
 
 function candidate(text, dates, relative) {
@@ -60,15 +69,31 @@ function candidate(text, dates, relative) {
 function collect(source, options) {
   const tasks = [], candidates = [], mentions = []
   const forms = new Set(), links = new Set()
-  const units = sentences(source)
-  for (const [index,proof] of units.entries()) {
-    const line = proof.replace(/\s+/g,' ')
-    if (/\bsubmissions?:?$/i.test(line) && classify(line)==='submission') {
-      const rows = units.slice(index+1,index+3)
-      if (rows.length===2 && rows.every(row=>datesIn(row,options.year)[0]?.index===0))
-        candidates.push({proof:[proof,...rows],need:'Confirm whether the later date is the last date for submission'})
+  const lines = source.split(/\r\n?|\n/).map(line=>line.trim()).filter(Boolean)
+  for (let i=0; i<lines.length; i++) {
+    if (heading.test(lines[i])) {
+      const rows = []
+      while (i+1 < lines.length) {
+        const row = dateRow(lines[i+1],options.year)
+        if (!row) break
+        rows.push(row)
+        i++
+        for (const {date,raw} of row.dates) mentions.push({role:'submission',date,raw,proof:lines[i]})
+      }
+      if (rows.length) {
+        const proof = lines.slice(i-rows.length,i+1)
+        const value = rows.length===1 ? candidate(rows[0].text,rows[0].dates)
+          : {need:'Confirm whether the later date is the last date for submission'}
+        candidates.push({...value,proof})
+        continue
+      }
     }
-    if (task.test(line)) tasks.push(proof)
+    for (const proof of sentences(lines[i])) readSentence(proof)
+  }
+
+  function readSentence(proof) {
+    const line = proof.replace(/\s+/g,' ')
+    if (task.test(line) || projectTask.test(line)) tasks.push(proof)
     for (const m of line.matchAll(/\b(workshop|registration|project|submission|entry) form\b/gi))
       forms.add(/workshop|registration/i.test(m[1]) ? 'registration' : 'submission')
     if (/\bform\b/i.test(line))
