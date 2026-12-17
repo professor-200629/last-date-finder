@@ -48,3 +48,15 @@ The owner supplied the `codex exec` model and effort settings for this run.
 Served the page on loopback under `/last-date-finder/` and stopped the server after testing. In Chrome, checked the desktop layout and dark mode at 320 CSS pixels, keyboard date entry and calendar activation, and accessible field names and result status in the accessibility tree. Tried the workshop, extension and missing-year IST examples. Inspected both downloaded files: the all-day reminder starts 21 December 2027 and ends 22 December, and the timed event starts 23 December 2027 at 17:00 UTC. DevTools exposed an example-button focus error. After fixing it, the extension and keyboard download ran without an application error. The strict connection policy blocked Chrome DevTools' own local probe.
 
 The accessibility tree check did not verify spoken output with a screen reader. Calendar import and light mode were not checked manually. A keyboard check inadvertently opened Chrome's Lens help; the browser was returned to the local page. Only fictional text was entered during testing.
+
+### Review
+
+The owner supplied the command, model and effort settings. The Codex capability used for independent review was parallel sub-agents. Each read the whole project without making edits.
+
+| Stage | Codex feature | Model | Effort | Why this choice | Result |
+| --- | --- | --- | --- | --- | --- |
+| Review | `codex exec` with three parallel read-only sub-agents, local shell, Node, headless Chrome and Git | `gpt-6.3-astra` | High | Finding unknown mistakes needs the deepest reasoning, especially where an apparently plausible date could produce a wrong reminder. | Confirmed and fixed all six Claude Code reports and 11 additional findings across correctness, safety and privacy, and accessibility and clarity. All 141 tests passed. See [the review](REVIEW.md) for reproductions, attribution and checks. |
+
+The parent session committed failing regressions in `130bc06` and `a839784`, then repaired the corresponding logic in `28764da` and `8981bbd`. Chrome reproduced the display, focus and clearing problems before the page fixes in `0741f04`. Two further regressions failed and were fixed in `984b9fd`. Both Git whitespace checks passed.
+
+Checked both color schemes at 320 CSS pixels, keyboard use, accessibility tree, literal markup, network activity and two downloaded calendar files on loopback. Removed the temporary browser profiles, test harness and downloads after checking. Spoken screen-reader output and calendar import remain unverified. No remote or publication was involved.
