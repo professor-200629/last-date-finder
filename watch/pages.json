@@ -1,0 +1,17 @@
+[
+  {
+    "id": "build-with-codex",
+    "url": "https://www.geeksforgeeks.org/build-with-codex-access-code",
+    "reviewed": "2026-12-17",
+    "anchor": "^Deadline:",
+    "baseline": ["Deadline: one month from your workshop date."]
+  },
+  {
+    "id": "nightshift",
+    "url": "https://www.wemakedevs.org/hackathons/nightshift",
+    "reviewed": "2026-12-17",
+    "anchor": "^Submissions close:?$",
+    "followingLine": true,
+    "baseline": ["Submissions close", "Wed, Dec 23, 11:59 PM IST"]
+  }
+]

@@ -60,3 +60,22 @@ The owner supplied the command, model and effort settings. The Codex capability 
 The parent session committed failing regressions in `130bc06` and `a839784`, then repaired the corresponding logic in `28764da` and `8981bbd`. Chrome reproduced the display, focus and clearing problems before the page fixes in `0741f04`. Two further regressions failed and were fixed in `984b9fd`. Both Git whitespace checks passed.
 
 Checked both color schemes at 320 CSS pixels, keyboard use, accessibility tree, literal markup, network activity and two downloaded calendar files on loopback. Removed the temporary browser profiles, test harness and downloads after checking. Spoken screen-reader output and calendar import remain unverified. No remote or publication was involved.
+
+### Ship preparation and Automate
+
+The project owner supplied the `codex exec` command, `gpt-6.2-sol` model and medium effort settings for this run. The workflows follow known patterns and the tests use offline fixtures.
+
+| Stage | Codex feature | Model | Effort | Why this choice | Result |
+| --- | --- | --- | --- | --- | --- |
+| Ship (prepare only) | `codex exec` with local edits, Node and Git | `gpt-6.2-sol` | Medium | Prepare the static artifact and verify its relative asset paths locally. | Added push and pull request tests and a Pages workflow for a successful `main` push or a manual run on `main` that passes tests. The artifact contains `index.html`, `styles.css` and `src/`. |
+| Automate | `codex exec` with project skill authoring, local Node tests and Git | `gpt-6.2-sol` | Medium | Keep the public-page watcher small and test failure and issue behavior with offline fixtures. | Added a daily and manual watcher with 17 December baselines, bounded HTML fetches and deduplicated issues through the built-in GitHub token. Added and used `add-deadline-wording` for acceptance case 31. |
+
+Case 31 initially returned no date. The focused wording rule now resolves **20 December 2026 at 17:00 UTC** with the full sentence as proof. The workshop, judging and results cases still pass. The full offline suite passed all 154 tests, including 12 watcher tests. The watcher compares deadline wording and leaves the workshop date, missing year and IST offset open until the source supplies the necessary context. A missing, conflicting or invalid deadline fails the check. Review each reported change before updating `watch/pages.json`.
+
+#### Ship checklist
+
+- [x] Served the allowlisted files locally under `/last-date-finder/`. The page, stylesheet and four JavaScript modules loaded over HTTP. Requests for tests, watcher data, planning docs and the workflow returned 404.
+- [x] Ran the full offline suite and both Git whitespace checks. This stage made no UI changes or new browser, screen-reader or calendar-import checks.
+- [ ] When publication is authorized, set Pages to GitHub Actions in the live repository. Verify push and pull request tests, automatic and manual Pages runs, the artifact and the deployed project subpath.
+- [ ] In a live repository with issues enabled, verify scheduled and manual watcher runs, both live page responses and evidence selectors, and issue creation and deduplication through the built-in token. No live fetch, issue creation, push or publication was attempted during preparation.
+- [ ] Verify the official challenge cutoff and required submission forms before entering the challenge.
