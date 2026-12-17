@@ -15,7 +15,8 @@ function valid(y,m,d) {
 }
 
 export function addDays(date, days) {
-  return iso(Date.parse(date+'T00:00Z') + days * 86400000)
+  const result = iso(Date.parse(date+'T00:00Z') + days * 86400000)
+  return result.startsWith('+') ? null : result
 }
 
 function parseDate(match, suppliedYear) {
@@ -33,9 +34,12 @@ function parseDate(match, suppliedYear) {
 }
 
 export function datesIn(text, suppliedYear) {
+  let previousEnd = 0
   return Array.from(text.matchAll(pattern), match => {
     const parsed = parseDate(match,suppliedYear)
-    const prefix = text.slice(0,match.index)
+    // A weekday cannot apply across another date. Scan each gap only once.
+    const prefix = text.slice(previousEnd,match.index)
+    previousEnd = match.index+match[0].length
     const weekday = prefix.match(/\b(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\.?,?\s*$/i)
     if (!parsed.date && !parsed.error) parsed.error = 'Invalid date'
     if (parsed.date && weekday && weekdays[new Date(parsed.date).getUTCDay()] !== weekday[1].toLowerCase())
@@ -62,14 +66,17 @@ export function relativeDate(text, {personalDate, startTime, startZone}) {
     if (!startTime) return {error:'Missing start time',need:'Start time and zone'}
     if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startTime)) return {error:'Invalid time'}
     if (!startZone) return {error:'Missing start zone',need:'Start zone'}
-    return {date:addDays(personalDate,2),time:startTime,zone:startZone,calculation}
+    const date = addDays(personalDate,2)
+    return date ? {date,time:startTime,zone:startZone,calculation} : {error:'Date out of range'}
   }
-  return {date:addDays(personalDate,unit==='2 weeks' ? 14 : 30),calculation}
+  const date = addDays(personalDate,unit==='2 weeks' ? 14 : 30)
+  return date ? {date,calculation} : {error:'Date out of range'}
 }
 
 const offsets = new Map([['India','+05:30'],['Israel','+02:00'],['Ireland','+01:00']])
 
 export function clockIn(text) {
+  text = text.replace(/([ap])\.m\./gi,'$1m')
   if (/\bmidnight\b/i.test(text)) return {error:'Ambiguous midnight'}
   const clock = /(?<![+-])\b(?:(12 noon)|(\d{1,2})(?:[:.](\d\d))?\s*(am|pm)\b|(\d{1,2}):(\d\d)\b)/i
   const match = text.match(clock)
@@ -85,6 +92,11 @@ export function clockIn(text) {
     if (clock.test(text) || /\bor\s+[A-Z]{2,5}\b/.test(text)) return {error:'Conflicting times or zones'}
   }
   const zone = text.match(/^\s*(?:((?:UTC|GMT)?[+-]\d\d:\d\d)|([A-Z]{2,5})\b)/)?.[0].trim()
+  if (zone) {
+    const tail = text.trimStart().slice(zone.length)
+    if (/^\s*(?:(?:or\b|\/)\s*(?:[A-Z]{2,5}\b|[+-])|[+-]\s*\d|\d|:\d)/.test(tail))
+      return {error:'Conflicting times or zones'}
+  }
   return {time,zone:zone || null}
 }
 

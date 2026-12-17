@@ -21,9 +21,10 @@ function classify(text, relative) {
 function sentences(line) {
   const units = []
   let start = 0
-  for (const mark of line.matchAll(/[.!?]+(?=\s|$)/g)) {
+  for (const mark of line.matchAll(/(?<![.!?])[.!?]+(?=\s|$)/g)) {
     const end = mark.index+mark[0].length
     const part = line.slice(start,end)
+    if (/[ap]\.m\.$/i.test(part) && /^\s+(?:[A-Z]{2,5}\b|[+-]\d)/.test(line.slice(end))) continue
     if (/\b(?:jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun|e\.g|i\.e)\.$/i.test(part)) continue
     units.push(part.trim())
     start = end
@@ -42,19 +43,22 @@ function dateRow(row, year) {
 }
 
 function candidate(text, dates, relative) {
+  if (/\b(?:do not|don't|never)\s+(?:submit|upload)\b/i.test(text)) return null
   if (relative) {
     if (dates.length) return {error:'Conflicting deadlines'}
     const clock = relative.date && !relative.time ? clockIn(text) : {}
     return {...relative,...clock,exclusive:exclusive.test(text)}
   }
   if (!dates.length) return null
-  const window = dates.length===2 && /\b(?:through|inclusive)\b/i.test(text)
+  const between = dates.length===2 ? text.slice(dates[0].end,dates[1].index) : ''
+  const window = /\bthrough\b/i.test(between) ||
+    (/\bto\b|[-–]/i.test(between) && /\binclusive\b/i.test(text) && !/\bor\b/i.test(between))
   if (dates.length>1 && !window) return {error:'Verify submission dates'}
   if (window && dates[0].error) return dates[0]
   const last = dates.at(-1)
   if (last.error) return last
   if (window && dates[0].date > last.date) return {error:'Invalid range'}
-  if (!window && /\b(?:open|opens|start|starts)\b/i.test(text)) return null
+  if (!window && /\b(?:opens?|starts?|begins?|after|not before)\b/i.test(text.slice(0,last.index))) return null
   const before = text.slice(0,last.index)
   const after = text.slice(last.end)
   const clock = clockIn(after)
@@ -117,9 +121,13 @@ function collect(source, options) {
   return {tasks,candidates,mentions,warnings}
 }
 
-function extendsDeadline(previous, extension) {
+function extendsDeadline(previous, extension, ist) {
   if (previous === extension) return true
   if (!previous.date || previous.error || extension.error || previous.subject !== extension.subject) return false
+  const oldOffset = resolveZone(previous.zone,ist).offset
+  const newOffset = resolveZone(extension.zone,ist).offset
+  if (previous.time && extension.time && oldOffset && newOffset)
+    return Date.parse(previous.date+'T'+previous.time+oldOffset) < Date.parse(extension.date+'T'+extension.time+newOffset)
   if (previous.date !== extension.date) return previous.date < extension.date
   return previous.zone === extension.zone && previous.time && previous.time < extension.time
 }
@@ -148,7 +156,7 @@ export function findDeadline(source, options = {}) {
   if (!explicit.length) warnings.push('Purpose not stated')
   const extensions = candidates.filter(c=>c.extended && !c.bare)
   let selected = candidates
-  if (extensions.length===1 && candidates.every(c=>extendsDeadline(c,extensions[0]))) {
+  if (extensions.length===1 && candidates.every(c=>extendsDeadline(c,extensions[0],options.ist))) {
     selected = extensions
     result.replaces = candidates.filter(c=>!c.extended).map(c=>c.date)
   }
@@ -184,9 +192,21 @@ export function findDeadline(source, options = {}) {
   const now = options.now ?? Date.now()
   if (time && resolved.offset) {
     const ms = Date.parse(date+'T'+time+resolved.offset)
-    result.instant = new Date(ms).toISOString().slice(0,16)+'Z'
+    const utc = new Date(ms).toISOString()
+    if (utc.startsWith('+')) {
+      warnings.push('Date out of range')
+      return result
+    }
+    result.instant = utc.slice(0,16)+'Z'
     if (now>ms || (exclusive && now===ms)) warnings.push('Past deadline')
-  } else if (now >= Date.parse(addDays(date,1)+'T12:00Z')) warnings.push('Past deadline')
+  } else {
+    const next = addDays(date,1)
+    if (!next) {
+      warnings.push('Date out of range')
+      return result
+    }
+    if (now >= Date.parse(next+'T12:00Z')) warnings.push('Past deadline')
+  }
   if (!exclusive && !warnings.includes('Past deadline')) result.calendar = result.instant || 'day'
   return result
 }
