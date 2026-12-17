@@ -150,4 +150,10 @@ The [evidence pack](../evidence/codex-evidence-pack.html) quotes the old IDs. Us
 
 | Stage | Codex feature | Model | Effort | Why this choice | Result |
 | --- | --- | --- | --- | --- | --- |
-| Document after publishing | Codex with local file edits, shell, Node and Git | GPT-6 (variant unknown) | Unknown | Record the verified publication and make historical commit references usable. | Updated the README and project docs with the published commit IDs and Claude Code's verification results. The old IDs appeared only in the mapping table. All 158 offline tests passed. |
+| Document after publishing | Codex with local file edits, shell, Node and Git | `gpt-6.2-sol` | Medium | Record the verified publication and make historical commit references usable. | Updated the README and project docs with the published commit IDs and Claude Code's verification results. The old IDs appeared only in the mapping table. All 158 offline tests passed. |
+
+The first attempt at 20:03 IST stopped at the Codex usage limit before doing any work. Claude Code reran the same prompt at 21:42 IST after the limit reset.
+
+| Stage | Codex feature | Model | Effort | Why this choice | Result |
+| --- | --- | --- | --- | --- | --- |
+| Correct the run record | Codex with local file edits, shell, Node and Git | `gpt-6-luna` | Low | one-cell correction from the session record | Corrected the recorded model and effort, documented the usage-limit retry, and added this run record. |
