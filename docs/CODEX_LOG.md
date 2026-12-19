@@ -157,3 +157,5 @@ The first attempt at 20:03 IST stopped at the Codex usage limit before doing any
 | Stage | Codex feature | Model | Effort | Why this choice | Result |
 | --- | --- | --- | --- | --- | --- |
 | Correct the run record | Codex with local file edits, shell, Node and Git | `gpt-6-luna` | Low | one-cell correction from the session record | Corrected the recorded model and effort, documented the usage-limit retry, and added this run record. |
+| Final evidence pack | Codex with local file edits, shell, Node and Git | `gpt-6-luna` | Low | rerun the existing generator with no code changes | Rebuilt the pack with 25 sessions and 90 turns; 207,591 bytes. |
+The first rebuild attempt stopped before committing because two copied records came from unrelated Codex chats; they were removed. This run and that attempt are not inside the pack, because the pack was built during this run.
